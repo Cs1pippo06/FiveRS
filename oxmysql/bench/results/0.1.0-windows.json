@@ -1,0 +1,181 @@
+{
+  "setup": "oxmysql 2.14.4 and FiveRS oxmysql 0.1.0 on FXServer 38435, Windows, MariaDB 12.2 on the same machine, median of 3 runs each",
+  "server": {
+    "cpu_s": {
+      "js": 28.8,
+      "rust": 11.0
+    },
+    "memory_mb": {
+      "js": 698,
+      "rust": 255
+    },
+    "hitch_ms": {
+      "js": 660,
+      "rust": 238
+    }
+  },
+  "runs": {
+    "js": 3,
+    "rust": 3
+  },
+  "workloads": {
+    "select by id": {
+      "js": {
+        "ops_per_s": 5443.9,
+        "max_tick_ms": 53.3
+      },
+      "rust": {
+        "ops_per_s": 18150.6,
+        "max_tick_ms": 50.5
+      }
+    },
+    "select by identifier": {
+      "js": {
+        "ops_per_s": 5319.9,
+        "max_tick_ms": 52.2
+      },
+      "rust": {
+        "ops_per_s": 16877.2,
+        "max_tick_ms": 50.2
+      }
+    },
+    "prepare by id": {
+      "js": {
+        "ops_per_s": 5012.5,
+        "max_tick_ms": 56.7
+      },
+      "rust": {
+        "ops_per_s": 17575.1,
+        "max_tick_ms": 50.3
+      }
+    },
+    "scalar": {
+      "js": {
+        "ops_per_s": 6567.5,
+        "max_tick_ms": 87.5
+      },
+      "rust": {
+        "ops_per_s": 20803.5,
+        "max_tick_ms": 50.1
+      }
+    },
+    "named placeholders": {
+      "js": {
+        "ops_per_s": 6523.3,
+        "max_tick_ms": 52.2
+      },
+      "rust": {
+        "ops_per_s": 19720.8,
+        "max_tick_ms": 50.3
+      }
+    },
+    "insert concurrent": {
+      "js": {
+        "ops_per_s": 4001.1,
+        "max_tick_ms": 53.9
+      },
+      "rust": {
+        "ops_per_s": 9383.1,
+        "max_tick_ms": 50.5
+      }
+    },
+    "update": {
+      "js": {
+        "ops_per_s": 3797.5,
+        "max_tick_ms": 53.4
+      },
+      "rust": {
+        "ops_per_s": 9542.6,
+        "max_tick_ms": 50.3
+      }
+    },
+    "transactions x5": {
+      "js": {
+        "ops_per_s": 985.0,
+        "max_tick_ms": 51.5
+      },
+      "rust": {
+        "ops_per_s": 4763.3,
+        "max_tick_ms": 50.0
+      }
+    },
+    "batch prepare insert": {
+      "js": {
+        "ops_per_s": 626.0,
+        "max_tick_ms": 52.2
+      },
+      "rust": {
+        "ops_per_s": 1879.6,
+        "max_tick_ms": 50.5
+      }
+    },
+    "mixed 128 players": {
+      "js": {
+        "ops_per_s": 4219.4,
+        "max_tick_ms": 67.5
+      },
+      "rust": {
+        "ops_per_s": 7876.1,
+        "max_tick_ms": 51.6
+      }
+    },
+    "large result 5000 rows": {
+      "js": {
+        "ops_per_s": 137046.9,
+        "max_tick_ms": 97.7
+      },
+      "rust": {
+        "ops_per_s": 274848.0,
+        "max_tick_ms": 58.6
+      }
+    },
+    "large result prepare": {
+      "js": {
+        "ops_per_s": 43412.5,
+        "max_tick_ms": 240.5
+      },
+      "rust": {
+        "ops_per_s": 220884.6,
+        "max_tick_ms": 63.5
+      }
+    },
+    "full table 10000 rows": {
+      "js": {
+        "ops_per_s": 152313.1,
+        "max_tick_ms": 656.0
+      },
+      "rust": {
+        "ops_per_s": 268919.9,
+        "max_tick_ms": 165.9
+      }
+    },
+    "sequential await": {
+      "js": {
+        "ops_per_s": 589.9,
+        "max_tick_ms": 56.7
+      },
+      "rust": {
+        "ops_per_s": 6160.6,
+        "max_tick_ms": 50.1
+      }
+    }
+  },
+  "latency": {
+    "p50": {
+      "js": 1.537,
+      "rust": 0.148
+    },
+    "p90": {
+      "js": 2.577,
+      "rust": 0.191
+    },
+    "p99": {
+      "js": 3.286,
+      "rust": 0.32
+    },
+    "max": {
+      "js": 11.611,
+      "rust": 0.47
+    }
+  }
+}

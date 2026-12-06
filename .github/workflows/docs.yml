@@ -10,12 +10,14 @@ on:
       - 'docs/**'
       - 'website/**'
       - 'benchmarks/results/**'
+      - 'oxmysql/bench/results/**'
       - '.github/workflows/docs.yml'
   pull_request:
     paths:
       - 'docs/**'
       - 'website/**'
       - 'benchmarks/results/**'
+      - 'oxmysql/bench/results/**'
   workflow_dispatch:
 
 permissions:

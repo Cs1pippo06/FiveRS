@@ -1,4 +1,4 @@
-# FiveRS host↔guest ABI, version 1
+# FiveRS host↔guest ABI, version 1.1
 
 This document specifies the interface between the host component `citizen-scripting-wasm` (C++, inside FXServer) and a FiveRS guest module (Rust compiled to WebAssembly). The `fivers` crate (`sdk/fivers`) implements the guest side for scripts.
 
@@ -43,6 +43,12 @@ If any step fails, the resource fails to start and the error is printed on the c
 ### Versioning
 
 `fivers_abi_version() -> i32` returns `(major << 16) | minor`.
+
+- The host accepts a guest when the major versions are equal and the guest's minor version is less than or equal to the host's.
+- A minor version only adds things: new imports, or new optional exports that the host calls only when they are present.
+- Any other change is a new major version.
+
+The current version is **1.1**: 1.0 plus the [TCP](#tcp) imports and [`local_offset`](#local_offset). The `fivers` crate reports 1.0 and imports these functions only when the script uses them, so a script that does not runs on every 1.x host, and one that does fails to instantiate on a 1.0 host with an error that names the missing import.
 
 - The host accepts a guest when the major versions are equal and the guest's minor version is less than or equal to the host's.
 - A minor version only adds things: new imports, or new optional exports that the host calls only when they are present.
@@ -187,6 +193,56 @@ invoke_ref(ref_ptr: i32, ref_len: i32, args_ptr: i32, args_len: i32) -> i32
 
 Calls a function reference owned by any runtime through `IScriptHost::InvokeFunctionReference`. The arguments are a MessagePack array. The result, a MessagePack array, goes in the return buffer, and the import returns its length. A span out of bounds returns `ERR_BOUNDS`; a failed call returns `ERR_REF` with the message `Execution of function reference in script host failed: ...`.
 
+### `local_offset`
+
+```
+local_offset(utc_seconds: i64) -> i32
+```
+
+ABI 1.1. The offset of the server's local time from UTC, in seconds, at `utc_seconds` (seconds since 1970), daylight saving time included, as the C library of the machine gives it: `localtime_s` and `_mkgmtime` on Windows, `tm_gmtoff` on Linux. Times before 1970 or after the year 3000 use those ends. It cannot fail and touches neither guest memory nor the return buffer.
+
+WASI gives the module the time in UTC only. Lua's `os.date` and JS's `Date` use the local time of the server, and so does MySQL for `DATETIME` values: this import lets a script convert as they do.
+
+### TCP
+
+ABI 1.1. A script may open TCP connections to the addresses the server owner lists, and to nothing else:
+
+```cfg
+set wasm_allowConnect "127.0.0.1:3306 db.example.com:3306"
+```
+
+`wasm_allowConnect` holds `host:port` entries (`[ipv6]:port` for IPv6 addresses), separated by spaces, commas or semicolons. It is empty by default, which allows no connection. The host matches the host name and port of `tcp_connect` against the entries, ignoring case, before resolving the name: a script cannot reach an address through a name the list does not hold. The convar is read at each `tcp_connect`, so a change applies to the next connection.
+
+Connections run on the libuv loop of the server's main thread. Nothing blocks: name resolution, connecting, reading and writing go on in the background, and when a connection connects, receives data, finishes sending or fails, the resource ticks at once, as after `ScheduleResourceTick`, so the script's waiting tasks go on in the same iteration of the loop.
+
+Limits for each resource: 64 connections at a time; 16 MiB received and not yet read for each connection, beyond which the host stops reading from the network until the script reads; 16 MiB queued for sending for each connection. Every connection is closed when the resource stops. `TCP_NODELAY` is set on every connection.
+
+```
+tcp_connect(addr_ptr: i32, addr_len: i32) -> i32
+```
+
+Starts a connection to the `host:port` string and returns its handle, 1 or more. An address that is not `host:port` returns `ERR_ARGS`; an address not in `wasm_allowConnect` returns `ERR_NATIVE` with `connecting to <address> is not allowed: add it to the convar wasm_allowConnect`, as does a 65th connection. Resolution and connection errors come later, from `tcp_read` and `tcp_write`.
+
+```
+tcp_read(handle: i32, dst_ptr: i32, dst_len: i32) -> i32
+```
+
+Copies up to `dst_len` received bytes to `dst_ptr` and returns their count. It returns 0 once the peer has closed the connection and every byte was read, and `ERR_WOULD_BLOCK` while there is nothing to read yet. A failed connection returns `ERR_NATIVE` with the error of the system; an unknown handle returns `ERR_ARGS`.
+
+```
+tcp_write(handle: i32, src_ptr: i32, src_len: i32) -> i32
+```
+
+Queues the bytes for sending and returns `src_len`. It may be called while the connection is still being made. It returns `ERR_WOULD_BLOCK` when 16 MiB are queued already: the script tries again after the next tick. Errors as for `tcp_read`.
+
+```
+tcp_close(handle: i32) -> i32
+```
+
+Closes the connection and forgets its handle. Bytes still queued are dropped. An unknown handle returns `ERR_ARGS`.
+
+A span out of bounds returns `ERR_BOUNDS` in every TCP import. `ERR_WOULD_BLOCK` leaves the return buffer as it was; the other errors put their message in it.
+
 ## Guest exports
 
 | Export | Required | Purpose |
@@ -296,8 +352,9 @@ The components are little-endian `f32` in the order x, y, z, w. A Lua `quat(w, x
 | -4 | `ERR_TYPE` | Unknown result kind, or a result kind not allowed for this native. |
 | -5 | `ERR_STATE` | Import called in the wrong context. |
 | -6 | `ERR_REF` | `CanonicalizeRef` or `InvokeFunctionReference` failed. |
+| -7 | `ERR_WOULD_BLOCK` | ABI 1.1. A TCP read has no data yet, or a TCP write has too much queued: try again after the next tick. |
 
-For every negative status, the return buffer holds a UTF-8 error message. The one exception is `ERR_BOUNDS` from `ret_read`, which leaves the buffer as it was.
+For every negative status, the return buffer holds a UTF-8 error message. The exceptions are `ERR_BOUNDS` from `ret_read` and `ERR_WOULD_BLOCK`, which leave the buffer as it was.
 
 An unknown native hash is not an error. As in Lua and JS, the call does nothing and every result is zero.
 

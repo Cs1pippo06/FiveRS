@@ -44,7 +44,7 @@ A Rust resource is a folder with an `fxmanifest.lua` and a `.wasm` module, start
 
 ## Status
 
-Version 0.9 is a preview: the server runtime is complete on Windows, for the official FXServer build 38435 ([compatibility](reference/compatibility.md)). Linux servers come before 1.0, the client after it.
+Version 0.10 is a preview: the server runtime is complete on Windows, for the official FXServer build 38435 ([compatibility](reference/compatibility.md)), and scripts can open TCP connections to the addresses the owner allows. [Client scripts](client/bridge.md) run in the game as a preview. Linux servers come before 1.0.
 
 ## Where to go next
 

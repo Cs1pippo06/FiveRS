@@ -1,6 +1,6 @@
 # FiveRS: Rust scripts for FiveM servers
 
-FiveRS lets you write FiveM server scripts in Rust. A script is compiled to WebAssembly and runs in a sandbox inside FXServer, next to Lua, JS and C#. It uses the same natives, events, exports, commands, function references, state bags, convars and KVP as a Lua script, so a Rust resource and a Lua resource can call each other without knowing what the other is written in.
+FiveRS lets you write FiveM server scripts in Rust, and, as a preview, client scripts. A script is compiled to WebAssembly and runs in a sandbox inside FXServer, next to Lua, JS and C#. It uses the same natives, events, exports, commands, function references, state bags, convars and KVP as a Lua script, so a Rust resource and a Lua resource can call each other without knowing what the other is written in.
 
 ```rust
 use fivers::natives::server as natives;
@@ -25,16 +25,23 @@ fn add(a: i64, b: i64) -> i64 {
 }
 ```
 
-> **Version 0.9.2, preview.** The server runtime is complete on Windows. It works with the official FXServer build **38435**. Linux comes before 1.0. The client is planned after 1.0.
+> **Version 0.10.0, preview.** The server runtime is complete on Windows. It works with the official FXServer build **38435**. Scripts can open TCP connections to the addresses the server owner allows, and [client scripts](docs/client/bridge.md) run in the game as a preview. Linux comes before 1.0.
 
 ## Performance
 
-![FiveRS performance: Lua, JS and Rust on the same server](benchmarks/results/0.9.2-windows-light.svg#gh-light-mode-only)
-![FiveRS performance: Lua, JS and Rust on the same server](benchmarks/results/0.9.2-windows-dark.svg#gh-dark-mode-only)
+![FiveRS performance: Lua, JS and Rust on the same server](benchmarks/results/0.10.0-windows-light.svg#gh-light-mode-only)
+![FiveRS performance: Lua, JS and Rust on the same server](benchmarks/results/0.10.0-windows-dark.svg#gh-dark-mode-only)
 
-The same operations, written in Lua, JS and Rust and timed in turns on the same server. Rust is the fastest of the three in every test. Against Lua: script logic up to **32 times faster**, events, exports and serialization **2 to 4 times faster**, native calls up to **1.8 times faster**, restarts **1.5 times faster**. Against JS it is level on building a string and ahead everywhere else, up to 13 times.
+The same operations, written in Lua, JS and Rust and timed in turns on the same server. Rust is the fastest of the three in every test. Against Lua: script logic up to **33 times faster**, events, exports and serialization **2 to 4.5 times faster**, native calls up to **1.7 times faster**, restarts **1.6 times faster**. Against JS it is level on building a string and ahead everywhere else, up to 21 times.
 
-The resources, the full results and how to measure them on your own server are in [`benchmarks/`](benchmarks/README.md).
+### oxmysql, rewritten in Rust
+
+![oxmysql in Rust: FiveRS oxmysql against the original](oxmysql/bench/results/0.1.0-windows-light.svg#gh-light-mode-only)
+![oxmysql in Rust: FiveRS oxmysql against the original](oxmysql/bench/results/0.1.0-windows-dark.svg#gh-dark-mode-only)
+
+[FiveRS oxmysql](oxmysql/README.md), in [`oxmysql/`](oxmysql), is a drop-in replacement of oxmysql written with FiveRS: the same exports, the same `MySQL` Lua library and the same results, byte for byte. On the same server and database it runs **2 to 5 times more queries per second**, answers a query in **0.15 ms instead of 1.5 ms**, and the server uses **2.6 times less CPU** and **2.7 times less memory**.
+
+The resources, the full results, the client measurements and how to measure them on your own server are in [`benchmarks/`](benchmarks/README.md) and [Performance](docs/performance.md).
 
 ## How it works
 
@@ -46,7 +53,7 @@ FiveRS has two parts:
 ## Install the runtime on a server
 
 1. Download the official Windows server build **38435** from the [FXServer artifacts](https://runtime.fivem.net/artifacts/fivem/build_server_windows/master/).
-2. Download `fivers-0.9.2-windows.zip` from the release and unpack it into the server folder, next to `FXServer.exe`.
+2. Download `fivers-0.10.0-windows.zip` from the release and unpack it into the server folder, next to `FXServer.exe`.
 3. Stop the server if it runs, and double-click `install.cmd`. It checks the FXServer build and the DLL, then adds the runtime to `components.json`.
 4. Start the server and type `wasm_stats` in its console. It prints `wasm_stats: runtimes=0 stores=0 modules=0` when the runtime is loaded.
 
@@ -70,7 +77,7 @@ cargo fivers build
 
 ## Examples
 
-[`examples/`](examples/README.md) has five resources, each used from Lua through its exports, events, state bags and commands:
+[`examples/`](examples/README.md) has six resources: five for the server, each used from Lua through its exports, events, state bags and commands, and one for the client:
 
 | Example | What it shows |
 |---------|---------------|
@@ -79,6 +86,7 @@ cargo fivers build
 | [`announcer`](examples/announcer/src/lib.rs) | Cancellable events, function references from Lua, net events. |
 | [`timers`](examples/timers/src/lib.rs) | Async tasks, waits, timeouts, async exports. |
 | [`garage`](examples/garage/src/lib.rs) | Server entities with typed handles, entity state bags, `GlobalState`. |
+| [`whereami`](examples/whereami/src/lib.rs) | A client script: game natives, a command, a task, an event to the server. |
 
 ## Compatibility with Lua
 
@@ -91,7 +99,8 @@ What a script can do is also the same: see [Security](docs/server/security.md).
 The documentation is at **[cs1pippo06.github.io/FiveRS](https://cs1pippo06.github.io/FiveRS/)**, with search and versions. Its pages are in [`docs/`](docs/intro.md) and the site in `website/`.
 
 - Server: [installation](docs/server/installation.md), [configuration](docs/server/configuration.md), [troubleshooting](docs/server/troubleshooting.md), [security](docs/server/security.md)
-- Scripting: [your first script](docs/scripting/getting-started.md), [resources and fxmanifest](docs/scripting/resources.md), [events](docs/scripting/events.md), [exports](docs/scripting/exports.md), [natives](docs/scripting/natives.md), [async tasks](docs/scripting/async.md), [state bags](docs/scripting/state-bags.md) and more
+- Scripting: [your first script](docs/scripting/getting-started.md), [resources and fxmanifest](docs/scripting/resources.md), [events](docs/scripting/events.md), [exports](docs/scripting/exports.md), [natives](docs/scripting/natives.md), [async tasks](docs/scripting/async.md), [state bags](docs/scripting/state-bags.md), [TCP and local time](docs/scripting/network-and-time.md) and more
+- [Client scripts](docs/client/bridge.md), a preview: how the client bridge runs Rust in the game
 - [From Lua to Rust](docs/from-lua.md)
 - [Natives reference](docs/natives/index.md): every server native, by category, with its Rust signature
 - [Performance](docs/performance.md)
@@ -102,6 +111,6 @@ Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Report securi
 
 ## License
 
-The SDK, the tools and the examples in this repository are licensed under either of [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at your option. The runtime binary is distributed separately, with its own terms.
+The SDK, the tools and the examples in this repository are licensed under either of [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at your option. [`oxmysql/`](oxmysql) is licensed under the LGPL 3.0 or later, as the oxmysql it replaces. The runtime binary is distributed separately, with its own terms.
 
 FiveRS is an independent project. It is not affiliated with or endorsed by Cfx.re or Rockstar Games. FiveM and FXServer are their trademarks.

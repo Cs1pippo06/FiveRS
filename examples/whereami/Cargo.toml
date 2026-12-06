@@ -1,0 +1,19 @@
+[package]
+name = "example-whereami"
+version = "0.1.0"
+description = "FiveRS example: a client script, run in the game through the client bridge"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+fivers.workspace = true
+
+# A client script: cargo fivers build writes the client bridge next to the
+# module and a manifest that loads it on the game client.
+[package.metadata.fivers]
+side = "client"

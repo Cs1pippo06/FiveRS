@@ -1,4 +1,4 @@
-//! Raw bindings to the FiveRS host ABI, version 1.0 (`docs/abi.md`).
+//! Raw bindings to the FiveRS host ABI, version 1.1 (`docs/abi.md`).
 //!
 //! This crate only declares what the host provides: the imports of the
 //! `fivers` module, the layout of argument and result records, and the
@@ -13,6 +13,10 @@
 
 /// ABI version the guest reports from `fivers_abi_version`: major in the
 /// high 16 bits, minor in the low 16 bits.
+///
+/// The guest reports 1.0, so it runs on every 1.x host: the imports of 1.1
+/// (TCP) are only linked when the script uses them, and a host older than
+/// 1.1 then refuses the module, naming the missing import.
 pub const ABI_VERSION: i32 = 1 << 16;
 
 // --- argument tags -------------------------------------------------------------
@@ -74,6 +78,9 @@ pub const ERR_TYPE: i32 = -4;
 pub const ERR_STATE: i32 = -5;
 /// A function reference failed or is unknown.
 pub const ERR_REF: i32 = -6;
+/// A TCP read has no data yet, or a TCP write has too much queued: try again
+/// after the next tick. The return buffer is left as it was (ABI 1.1).
+pub const ERR_WOULD_BLOCK: i32 = -7;
 
 // --- MessagePack extension types -----------------------------------------------
 
@@ -137,6 +144,22 @@ extern "C" {
     /// Calls a function reference with MessagePack arguments. The result
     /// array is in the return buffer; returns its length.
     pub fn invoke_ref(ref_ptr: *const u8, ref_len: i32, args_ptr: *const u8, args_len: i32) -> i32;
+    /// Starts a TCP connection to the `host:port` string at `addr` and
+    /// returns its handle (1 or more). ABI 1.1.
+    pub fn tcp_connect(addr_ptr: *const u8, addr_len: i32) -> i32;
+    /// Copies received bytes of the connection to `dst` and returns their
+    /// count: 0 at the end of the stream, `ERR_WOULD_BLOCK` when there are
+    /// none yet. ABI 1.1.
+    pub fn tcp_read(handle: i32, dst: *mut u8, len: i32) -> i32;
+    /// Queues bytes for sending and returns their count, or
+    /// `ERR_WOULD_BLOCK` when too much is queued. ABI 1.1.
+    pub fn tcp_write(handle: i32, src: *const u8, len: i32) -> i32;
+    /// Closes the connection. ABI 1.1.
+    pub fn tcp_close(handle: i32) -> i32;
+    /// The offset of local time from UTC in seconds at `utc_seconds`
+    /// (seconds since 1970), daylight saving time included. Cannot fail.
+    /// ABI 1.1.
+    pub fn local_offset(utc_seconds: i64) -> i32;
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -167,6 +190,31 @@ mod stubs {
     /// Stub: never touches its arguments.
     pub unsafe fn invoke_ref(_: *const u8, _: i32, _: *const u8, _: i32) -> i32 {
         ERR_STATE
+    }
+    /// # Safety
+    /// Stub: never touches its arguments.
+    pub unsafe fn tcp_connect(_: *const u8, _: i32) -> i32 {
+        ERR_STATE
+    }
+    /// # Safety
+    /// Stub: never touches its arguments.
+    pub unsafe fn tcp_read(_: i32, _: *mut u8, _: i32) -> i32 {
+        ERR_STATE
+    }
+    /// # Safety
+    /// Stub: never touches its arguments.
+    pub unsafe fn tcp_write(_: i32, _: *const u8, _: i32) -> i32 {
+        ERR_STATE
+    }
+    /// # Safety
+    /// Stub: never touches its arguments.
+    pub unsafe fn tcp_close(_: i32) -> i32 {
+        ERR_STATE
+    }
+    /// # Safety
+    /// Stub: outside the host, local time is UTC.
+    pub unsafe fn local_offset(_: i64) -> i32 {
+        0
     }
 }
 

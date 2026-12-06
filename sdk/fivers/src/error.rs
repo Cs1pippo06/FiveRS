@@ -46,6 +46,7 @@ impl Error {
             fivers_sys::ERR_TYPE => "ERR_TYPE",
             fivers_sys::ERR_STATE => "ERR_STATE",
             fivers_sys::ERR_REF => "ERR_REF",
+            fivers_sys::ERR_WOULD_BLOCK => "ERR_WOULD_BLOCK",
             _ => "unknown status",
         }
     }

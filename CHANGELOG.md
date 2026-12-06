@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.0
+
+TCP connections for scripts, a MySQL driver that replaces oxmysql, and client scripts as a preview.
+
+- **TCP connections (ABI 1.1).** `fivers::net::TcpStream` connects to a database, a cache or another service, without ever blocking the server: the connections run on the event loop of the main thread, and the resource ticks as soon as data arrives, so a reply is handled in the same iteration of the server loop. A script may only connect to the `host:port` entries of the new convar `wasm_allowConnect`, empty by default; each resource may hold 64 connections, with 16 MiB buffered each way ([TCP and local time](docs/scripting/network-and-time.md), [security](docs/server/security.md)).
+- **Local time.** `fivers::time` gives the offset of the server's local time from UTC, summer time included, and converts local dates to Unix time, as Lua's `os.time` and JS's `Date` do.
+- **FiveRS oxmysql 0.1.0.** [A drop-in replacement of oxmysql](oxmysql/README.md) written in Rust, in the new `oxmysql/` folder under the LGPL 3.0, and as `fivers-oxmysql-0.1.0.zip` in the release: the same exports, the same `MySQL` Lua library and the same results, checked byte for byte against oxmysql 2.14.4 in 88 cases. Under heavy load it runs 2 to 5 times more queries per second, answers a query in 0.15 ms instead of 1.5 ms, and the server uses 2.6 times less CPU and 2.7 times less memory ([performance](docs/performance.md#oxmysql)).
+- **Client scripts, preview.** A crate with `package.metadata.fivers.side = "client"` is built by `cargo fivers build` into a client resource, with the client bridge `fivers-client.js` that runs the module in the game's JS runtime. Game natives (called by hash for now), commands, waits and net events work, and `events::trigger_server_event` sends events to the server. Sorting runs 16 times faster than in JS; a native call costs 0.1 to 0.4 µs more ([client scripts](docs/client/bridge.md)). New example: `whereami`.
+- **Compatibility.** Scripts built for 0.9 run unchanged. The SDK reports ABI 1.0 and imports the functions of 1.1 only when a script uses them, so scripts built with 0.10 that do not use TCP or local time also run on a 0.9 runtime.
+- **Benchmarks.** The Lua, JS and Rust results of 0.10 are within a few percent of those of 0.9.2: Rust is still the fastest in every test, script logic up to 33 times faster than Lua. New: the oxmysql benchmark, and the client benchmarks in `benchmarks/client-rust` and `benchmarks/resources/bench-client-js`, with `client-chart.py`.
+
 ## 0.9.2
 
 Rust is now the fastest of Lua, JS and Rust in every benchmark.

@@ -21,6 +21,7 @@ The runtime reads them from the server's configuration when it starts, like the 
 | `wasm_maxMemoryMb` | `512` | The memory of one script. A script that asks for more fails as with an allocation failure. |
 | `wasm_maxTableElements` | `100000` | The size of a script's function tables. Scripts made with the SDK stay far below it. |
 | `wasm_cache` | `true` | Keeps compiled modules in memory, so a resource that restarts with the same module starts without compiling it again. |
+| `wasm_allowConnect` | empty | The addresses scripts may open TCP connections to: `host:port` entries, separated by spaces or commas, such as `"127.0.0.1:3306 db.example.com:3306"`. Empty allows none. A database driver such as [FiveRS oxmysql](https://github.com/Cs1pippo06/FiveRS/tree/main/oxmysql) needs its database here. See [TCP and local time](../scripting/network-and-time.md). |
 | `wasm_allowUntypedResults` | `false` | Lets natives without type information return strings and vectors. For local debugging only: see [Security](security.md). |
 
 ## Console commands

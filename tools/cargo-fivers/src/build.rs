@@ -1,5 +1,6 @@
 //! `cargo fivers build`: compiles a script crate for wasm32-wasip1 and puts
-//! the module in a resource folder with its fxmanifest.lua.
+//! the module in a resource folder with its fxmanifest.lua, and for a client
+//! script the client bridge that runs it in the game's JS runtime.
 
 use std::fs;
 use std::io::{BufRead, BufReader};
@@ -13,6 +14,16 @@ use crate::{check_name, wasm};
 const TARGET: &str = "wasm32-wasip1";
 /// The name of the module in the resource folder.
 const SCRIPT: &str = "script.wasm";
+/// The client bridge: runs the module in the JS runtime of the game client.
+const BRIDGE: &str = "fivers-client.js";
+const BRIDGE_SOURCE: &str = include_str!("../client/fivers-client.js");
+
+/// Where the script runs: `package.metadata.fivers.side`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Side {
+    Server,
+    Client,
+}
 
 #[derive(Debug, Default, PartialEq)]
 pub struct Options {
@@ -33,6 +44,7 @@ struct Script {
     /// The name of the library target.
     lib: String,
     resource: String,
+    side: Side,
 }
 
 pub fn run(options: &Options) -> Result<(), String> {
@@ -121,6 +133,11 @@ pub fn run(options: &Options) -> Result<(), String> {
     };
     let destination = folder.join("fxmanifest.lua");
     fs::write(&destination, fxmanifest).map_err(|e| format!("{}: {e}", destination.display()))?;
+    if script.side == Side::Client {
+        let destination = folder.join(BRIDGE);
+        fs::write(&destination, BRIDGE_SOURCE)
+            .map_err(|e| format!("{}: {e}", destination.display()))?;
+    }
 
     println!(
         "Built the resource {} in {} ({} KiB)",
@@ -206,7 +223,18 @@ fn select_package(metadata: &Value, name: Option<&str>, manifest: &Path) -> Resu
         }
     };
     check_name(&resource)?;
+    let side = match &package["metadata"]["fivers"]["side"] {
+        Value::Null => Side::Server,
+        Value::String(side) if side == "server" => Side::Server,
+        Value::String(side) if side == "client" => Side::Client,
+        _ => {
+            return Err(format!(
+                "{name}: package.metadata.fivers.side must be \"server\" or \"client\""
+            ))
+        }
+    };
     Ok(Script {
+        side,
         version: text("version").unwrap_or_default(),
         description: text("description").filter(|d| !d.is_empty()),
         manifest_path: text("manifest_path").ok_or("a package has no manifest path")?,
@@ -275,17 +303,29 @@ fn find_module(lines: impl Iterator<Item = String>, script: &Script) -> Option<P
 }
 
 fn generate_fxmanifest(script: &Script) -> String {
+    // Client natives belong to a game: the bridge is tested with FiveM.
+    let game = match script.side {
+        Side::Server => "common",
+        Side::Client => "gta5",
+    };
     let mut text = format!(
         "-- Written by cargo fivers build for the package {}.\n\
          fx_version 'cerulean'\n\
-         game 'common'\n\n",
+         game '{game}'\n\n",
         script.name
     );
     if let Some(description) = &script.description {
         text.push_str(&format!("description {}\n", lua_string(description)));
     }
     text.push_str(&format!("version {}\n\n", lua_string(&script.version)));
-    text.push_str(&format!("server_script '{SCRIPT}'\n"));
+    match script.side {
+        Side::Server => text.push_str(&format!("server_script '{SCRIPT}'\n")),
+        Side::Client => text.push_str(&format!(
+            "fivers_client_script '{SCRIPT}'\n\
+             client_script '{BRIDGE}'\n\
+             files {{ '{SCRIPT}' }}\n"
+        )),
+    }
     text
 }
 
@@ -349,6 +389,20 @@ mod tests {
                     "manifest_path": manifest("bad"),
                     "targets": [{ "name": "bad", "kind": ["cdylib"], "crate_types": ["cdylib"] }],
                     "metadata": { "fivers": { "resource": "a/b" } }
+                },
+                {
+                    "name": "hud",
+                    "version": "0.2.0",
+                    "manifest_path": manifest("hud"),
+                    "targets": [{ "name": "hud", "kind": ["cdylib"], "crate_types": ["cdylib"] }],
+                    "metadata": { "fivers": { "side": "client" } }
+                },
+                {
+                    "name": "sideways",
+                    "version": "0.1.0",
+                    "manifest_path": manifest("sideways"),
+                    "targets": [{ "name": "sideways", "kind": ["cdylib"], "crate_types": ["cdylib"] }],
+                    "metadata": { "fivers": { "side": "shared" } }
                 }
             ]
         })
@@ -377,7 +431,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             error,
-            "no package nope in the workspace (it has script, renamed, tool, bad)"
+            "no package nope in the workspace (it has script, renamed, tool, bad, hud, sideways)"
         );
         let error = select_package(&metadata, Some("tool"), &workspace)
             .err()
@@ -387,6 +441,16 @@ mod tests {
             .err()
             .unwrap();
         assert!(error.contains("`a/b` is not a valid name"), "{error}");
+        assert_eq!(script.side, Side::Server);
+        let hud = select_package(&metadata, Some("hud"), &workspace).unwrap();
+        assert_eq!(hud.side, Side::Client);
+        let error = select_package(&metadata, Some("sideways"), &workspace)
+            .err()
+            .unwrap();
+        assert!(
+            error.contains("side must be \"server\" or \"client\""),
+            "{error}"
+        );
     }
 
     #[test]
@@ -456,6 +520,23 @@ mod tests {
         );
         let renamed = select_package(&metadata, Some("renamed"), Path::new("")).unwrap();
         assert!(!generate_fxmanifest(&renamed).contains("description"));
+        let hud = select_package(&metadata, Some("hud"), Path::new("")).unwrap();
+        assert_eq!(
+            generate_fxmanifest(&hud),
+            "-- Written by cargo fivers build for the package hud.\n\
+             fx_version 'cerulean'\n\
+             game 'gta5'\n\n\
+             version '0.2.0'\n\n\
+             fivers_client_script 'script.wasm'\n\
+             client_script 'fivers-client.js'\n\
+             files { 'script.wasm' }\n"
+        );
+    }
+
+    #[test]
+    fn the_bridge_is_built_in() {
+        assert!(BRIDGE_SOURCE.contains("fivers_client_script"));
+        assert!(BRIDGE_SOURCE.contains("local_offset"));
     }
 
     #[test]

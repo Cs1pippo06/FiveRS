@@ -36,6 +36,7 @@ const REGISTER_RESOURCE_AS_EVENT_HANDLER: u64 = 0xd233a168;
 const TRIGGER_EVENT_INTERNAL: u64 = 0x91310870;
 const CANCEL_EVENT: u64 = 0xfa29d35d;
 const WAS_EVENT_CANCELED: u64 = 0x58382a19;
+const TRIGGER_SERVER_EVENT_INTERNAL: u64 = 0x7fdd1128;
 #[cfg(feature = "server")]
 const TRIGGER_CLIENT_EVENT_INTERNAL: u64 = 0x2f7a49e6;
 #[cfg(feature = "server")]
@@ -462,6 +463,20 @@ pub fn trigger_client_event<A: Serialize + ?Sized>(
         .bytes(&payload)
         .int(payload.len() as i64)
         .invoke(TRIGGER_CLIENT_EVENT_INTERNAL, ResultKind::Void)?;
+    Ok(())
+}
+
+/// Sends an event to the server, like `TriggerServerEvent`. Only on a game
+/// client, through the [client bridge](https://cs1pippo06.github.io/FiveRS/docs/client/bridge):
+/// the native does not exist on the server, where the call does nothing.
+#[doc(alias = "TriggerServerEvent")]
+pub fn trigger_server_event<A: Serialize + ?Sized>(name: &str, args: &A) -> Result<()> {
+    let payload = msgpack::pack_args(args)?;
+    NativeCall::new()
+        .str(name)
+        .bytes(&payload)
+        .int(payload.len() as i64)
+        .invoke(TRIGGER_SERVER_EVENT_INTERNAL, ResultKind::Void)?;
     Ok(())
 }
 

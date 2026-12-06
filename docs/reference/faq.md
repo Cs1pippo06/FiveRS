@@ -16,10 +16,11 @@ Yes. They call each other through exports, events, function references and state
 
 The fastest of Lua, JS and Rust in every test, on the same server, timed in turns ([Performance](../performance.md)):
 
-- logic and data, such as sorting, searching and distance checks, run up to **32 times faster** than in Lua;
-- events, exports, msgpack and JSON run **2 to 4 times faster** than in Lua;
-- native calls cost less than in Lua: `GetHashKey` is **1.8 times faster**;
-- against JS, Rust is level on building a string and ahead everywhere else.
+- logic and data, such as sorting, searching and distance checks, run up to **33 times faster** than in Lua;
+- events, exports, msgpack and JSON run **2 to 4.5 times faster** than in Lua;
+- native calls cost less than in Lua: `GetHashKey` is **1.7 times faster**;
+- against JS, Rust is level on building a string and ahead everywhere else;
+- [FiveRS oxmysql](https://github.com/Cs1pippo06/FiveRS/tree/main/oxmysql), oxmysql rewritten in Rust, runs 2 to 5 times more queries per second than the original, with 2.6 times less CPU.
 
 The more work a script does between its calls to the server, the more it gains.
 
@@ -29,7 +30,7 @@ A Rust script can do on the server what a Lua script can: call every server nati
 
 ## Does it work on the client?
 
-Not yet. The client runtime is planned after 1.0. Lua and JS client scripts can live in the same resource as a Rust server script.
+As a preview, yes: a client script runs in the JS runtime of the game through the client bridge, which `cargo fivers build` writes next to the module. Game natives, commands, waits and net events work; client natives are called by hash for now. See [Client scripts](../client/bridge.md).
 
 ## Does it work on Linux?
 
@@ -37,7 +38,7 @@ Not yet: Linux servers come before 1.0. A script built on any platform will run 
 
 ## Can I use crates from crates.io?
 
-Yes, if they build for `wasm32-wasip1` and need no threads, files or sockets: the script reaches the server only through the SDK. `serde_json` is used by the examples.
+Yes, if they build for `wasm32-wasip1` and need no threads, files or sockets of their own: the script reaches the server only through the SDK, and TCP through [`fivers::net`](../scripting/network-and-time.md). `serde_json` is used by the examples.
 
 ## Why is my script not starting?
 

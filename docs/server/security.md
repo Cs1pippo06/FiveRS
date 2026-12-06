@@ -11,6 +11,7 @@ A Rust script runs as a WebAssembly module in Wasmtime. The runtime keeps the se
 - **Time.** Every call into the module has a deadline, `wasm_callTimeoutMs` (default 5000 ms). An infinite loop ends with an error instead of blocking the server thread. Calls nested through events stop at 16 levels.
 - **Space.** The linear memory is capped by `wasm_maxMemoryMb` (default 512) and table size by `wasm_maxTableElements` (default 100000); a module may define one memory and at most 8 tables.
 - **WASI.** The module gets the clock, the random source, and stdout and stderr, which go to the resource's console channel. It gets no files, directories, environment variables, arguments, sockets or processes.
+- **Network.** A module opens no connection unless the server owner lists its address in `wasm_allowConnect`, which is empty by default. The runtime compares the host name and port the module asks for with the list before resolving the name, so a module cannot reach another address through a name of its own. Each resource may hold 64 connections, with at most 16 MiB buffered each way on each, and they all close when the resource stops ([ABI, TCP](../reference/abi.md#tcp)).
 - **Errors.** A trap or a panic ends the current call and is printed as a script error. The server and the other resources keep running.
 
 Before a release, the runtime is tested with random and malformed arguments to every import and with damaged modules, also under the AddressSanitizer, for hours with new seeds.

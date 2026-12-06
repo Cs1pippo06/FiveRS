@@ -1,0 +1,14 @@
+{
+  "setup": "FiveRS 0.10.0 in FiveM on Windows, median of 3 runs",
+  "runs": 3,
+  "results": {
+    "sort": {"js": 168078, "rust": 10254},
+    "string": {"js": 1058, "rust": 2267},
+    "timer": {"js": 250, "rust": 354},
+    "hash": {"js": 463, "rust": 638},
+    "void": {"js": 252, "rust": 402},
+    "coords": {"js": 778, "rust": 948},
+    "ground": {"js": 8659, "rust": 8789},
+    "name": {"js": 696, "rust": 1066}
+  }
+}

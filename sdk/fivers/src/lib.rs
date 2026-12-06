@@ -72,12 +72,14 @@ pub mod logger;
 pub mod msgpack;
 pub mod native;
 pub mod natives;
+pub mod net;
 #[cfg(feature = "server")]
 pub mod player;
 pub mod raw;
 pub mod refs;
 #[cfg(feature = "server")]
 pub mod state;
+pub mod time;
 pub mod types;
 
 /// The `log` crate, so scripts log without depending on it:
@@ -110,6 +112,23 @@ pub use types::{quat, vector2, vector3, vector4, Quaternion, Vector2, Vector3, V
 #[cfg(not(target_arch = "wasm32"))]
 pub fn start_for_tests() {
     guest::enter(guest::start);
+}
+
+/// Whether the script runs on the server (`IS_DUPLICITY_VERSION`), and not
+/// on a game client through the client bridge. Asked once.
+pub fn is_server() -> bool {
+    thread_local! {
+        static IS_SERVER: std::cell::OnceCell<bool> = const { std::cell::OnceCell::new() };
+    }
+
+    IS_SERVER.with(|cell| {
+        *cell.get_or_init(|| {
+            const IS_DUPLICITY_VERSION: u64 = 0xcf24c52e;
+            native::NativeCall::new()
+                .invoke(IS_DUPLICITY_VERSION, native::ResultKind::Int)
+                .map_or(true, |results| results.int(0) != 0)
+        })
+    })
 }
 
 /// Items used by the attribute macros. Not part of the API.

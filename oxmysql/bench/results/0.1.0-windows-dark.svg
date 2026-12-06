@@ -1,0 +1,226 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="1358" viewBox="0 0 920 1358" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="oxmysql benchmark: the original JS oxmysql against FiveRS oxmysql in Rust">
+<rect x="0.5" y="0.5" width="919" height="1357" rx="14" fill="#191919" stroke="#303030"/>
+<text x="32" y="54" font-size="24" font-weight="700" fill="#efefef">oxmysql in Rust: FiveRS oxmysql against the original</text>
+<text x="32" y="78" font-size="13" fill="#9c9c9c">The same exports and the same results, under heavy load. Lower is better.</text>
+<text x="32" y="96" font-size="13" fill="#9c9c9c">oxmysql 2.14.4 and FiveRS oxmysql 0.1.0 on FXServer 38435, Windows, MariaDB 12.2 on the same machine, median of 3 runs each.</text>
+<rect x="32.0" y="122" width="274.7" height="96" rx="12" fill="#222222"/>
+<rect x="32.0" y="142" width="4" height="56" rx="2" fill="#e76624"/>
+<text x="54.0" y="172" font-size="38" font-weight="700" fill="#efefef">3.3<tspan font-size="28" dx="1">×</tspan></text>
+<text x="54.0" y="194" font-size="14" font-weight="600" fill="#efefef">more queries per second</text>
+<text x="54.0" y="210" font-size="12" fill="#9c9c9c">selecting rows by id, 20,000 at once</text>
+<rect x="322.7" y="122" width="274.7" height="96" rx="12" fill="#222222"/>
+<rect x="322.7" y="142" width="4" height="56" rx="2" fill="#e76624"/>
+<text x="344.7" y="172" font-size="38" font-weight="700" fill="#efefef">10.4<tspan font-size="28" dx="1">×</tspan></text>
+<text x="344.7" y="194" font-size="14" font-weight="600" fill="#efefef">faster round trip</text>
+<text x="344.7" y="210" font-size="12" fill="#9c9c9c">one query awaited at a time, median</text>
+<rect x="613.3" y="122" width="274.7" height="96" rx="12" fill="#222222"/>
+<rect x="613.3" y="142" width="4" height="56" rx="2" fill="#e76624"/>
+<text x="635.3" y="172" font-size="38" font-weight="700" fill="#efefef">2.6<tspan font-size="28" dx="1">×</tspan></text>
+<text x="635.3" y="194" font-size="14" font-weight="600" fill="#efefef">less CPU for the server</text>
+<text x="635.3" y="210" font-size="12" fill="#9c9c9c">2.7× less memory</text>
+<rect x="282" y="238" width="12" height="12" rx="3" fill="#338ced"/>
+<text x="300" y="248.5" font-size="13" fill="#efefef">oxmysql (JS)</text>
+<rect x="432" y="238" width="12" height="12" rx="3" fill="#e76624"/>
+<text x="450" y="248.5" font-size="13" fill="#efefef">FiveRS oxmysql (Rust)</text>
+<text x="832" y="248.5" font-size="12" text-anchor="middle" fill="#9c9c9c">Rust vs JS</text>
+<text x="32" y="288" font-size="11" font-weight="700" letter-spacing="1.2" fill="#9c9c9c">QUERIES<tspan font-weight="400" letter-spacing="0" dx="8">ms per 1,000 operations</tspan></text>
+<line x1="32" y1="294" x2="888" y2="294" stroke="#303030"/>
+<text x="32" y="322.5" font-size="13.5" fill="#efefef">Select a row by id</text>
+<rect x="282" y="307.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,307.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="316.0" font-size="10.5" fill="#9c9c9c">184 ms</text>
+<rect x="282" y="319.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,319.5 h113.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-113.0 z" fill="#e76624"/>
+<text x="680" y="328.0" font-size="10.5" font-weight="600" fill="#efefef">55 ms</text>
+<rect x="776" y="306.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="322.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">3.3× faster</text>
+<text x="32" y="362.5" font-size="13.5" fill="#efefef">Select a row by identifier</text>
+<rect x="282" y="347.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,347.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="356.0" font-size="10.5" fill="#9c9c9c">188 ms</text>
+<rect x="282" y="359.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,359.5 h118.9 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-118.9 z" fill="#e76624"/>
+<text x="680" y="368.0" font-size="10.5" font-weight="600" fill="#efefef">59 ms</text>
+<rect x="776" y="346.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="362.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">3.2× faster</text>
+<text x="32" y="402.5" font-size="13.5" fill="#efefef">Prepared select by id</text>
+<rect x="282" y="387.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,387.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="396.0" font-size="10.5" fill="#9c9c9c">200 ms</text>
+<rect x="282" y="399.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,399.5 h107.2 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-107.2 z" fill="#e76624"/>
+<text x="680" y="408.0" font-size="10.5" font-weight="600" fill="#efefef">57 ms</text>
+<rect x="776" y="386.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="402.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">3.5× faster</text>
+<text x="32" y="442.5" font-size="13.5" fill="#efefef">Scalar</text>
+<rect x="282" y="427.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,427.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="436.0" font-size="10.5" fill="#9c9c9c">152 ms</text>
+<rect x="282" y="439.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,439.5 h119.1 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-119.1 z" fill="#e76624"/>
+<text x="680" y="448.0" font-size="10.5" font-weight="600" fill="#efefef">48 ms</text>
+<rect x="776" y="426.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="442.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">3.2× faster</text>
+<text x="32" y="482.5" font-size="13.5" fill="#efefef">Named placeholders</text>
+<rect x="282" y="467.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,467.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="476.0" font-size="10.5" fill="#9c9c9c">153 ms</text>
+<rect x="282" y="479.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,479.5 h125.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-125.0 z" fill="#e76624"/>
+<text x="680" y="488.0" font-size="10.5" font-weight="600" fill="#efefef">51 ms</text>
+<rect x="776" y="466.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="482.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">3.0× faster</text>
+<text x="32" y="522.5" font-size="13.5" fill="#efefef">Insert</text>
+<rect x="282" y="507.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,507.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="516.0" font-size="10.5" fill="#9c9c9c">250 ms</text>
+<rect x="282" y="519.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,519.5 h162.3 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-162.3 z" fill="#e76624"/>
+<text x="680" y="528.0" font-size="10.5" font-weight="600" fill="#efefef">107 ms</text>
+<rect x="776" y="506.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="522.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">2.3× faster</text>
+<text x="32" y="562.5" font-size="13.5" fill="#efefef">Update</text>
+<rect x="282" y="547.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,547.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="556.0" font-size="10.5" fill="#9c9c9c">263 ms</text>
+<rect x="282" y="559.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,559.5 h151.2 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-151.2 z" fill="#e76624"/>
+<text x="680" y="568.0" font-size="10.5" font-weight="600" fill="#efefef">105 ms</text>
+<rect x="776" y="546.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="562.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">2.5× faster</text>
+<text x="32" y="602.5" font-size="13.5" fill="#efefef">Transaction of 5 queries</text>
+<rect x="282" y="587.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,587.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="596.0" font-size="10.5" fill="#9c9c9c">1,015 ms</text>
+<rect x="282" y="599.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,599.5 h76.6 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-76.6 z" fill="#e76624"/>
+<text x="680" y="608.0" font-size="10.5" font-weight="600" fill="#efefef">210 ms</text>
+<rect x="776" y="586.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="602.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">4.8× faster</text>
+<text x="32" y="642.5" font-size="13.5" fill="#efefef">Batch insert, prepared</text>
+<rect x="282" y="627.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,627.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="636.0" font-size="10.5" fill="#9c9c9c">1,597 ms</text>
+<rect x="282" y="639.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,639.5 h125.9 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-125.9 z" fill="#e76624"/>
+<text x="680" y="648.0" font-size="10.5" font-weight="600" fill="#efefef">532 ms</text>
+<rect x="776" y="626.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="642.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">3.0× faster</text>
+<text x="32" y="682.5" font-size="13.5" fill="#efefef">128 players: load, save, log</text>
+<rect x="282" y="667.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,667.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="676.0" font-size="10.5" fill="#9c9c9c">237 ms</text>
+<rect x="282" y="679.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,679.5 h204.9 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-204.9 z" fill="#e76624"/>
+<text x="680" y="688.0" font-size="10.5" font-weight="600" fill="#efefef">127 ms</text>
+<rect x="776" y="666.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="682.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">1.9× faster</text>
+<text x="32" y="728" font-size="11" font-weight="700" letter-spacing="1.2" fill="#9c9c9c">LARGE RESULTS<tspan font-weight="400" letter-spacing="0" dx="8">ms per 10,000 rows</tspan></text>
+<line x1="32" y1="734" x2="888" y2="734" stroke="#303030"/>
+<text x="32" y="762.5" font-size="13.5" fill="#efefef">5,000 rows, 20 times</text>
+<rect x="282" y="747.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,747.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="756.0" font-size="10.5" fill="#9c9c9c">73 ms</text>
+<rect x="282" y="759.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,759.5 h190.5 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-190.5 z" fill="#e76624"/>
+<text x="680" y="768.0" font-size="10.5" font-weight="600" fill="#efefef">36 ms</text>
+<rect x="776" y="746.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="762.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">2.0× faster</text>
+<text x="32" y="802.5" font-size="13.5" fill="#efefef">5,000 rows prepared, 20 times</text>
+<rect x="282" y="787.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,787.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="796.0" font-size="10.5" fill="#9c9c9c">230 ms</text>
+<rect x="282" y="799.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,799.5 h72.7 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-72.7 z" fill="#e76624"/>
+<text x="680" y="808.0" font-size="10.5" font-weight="600" fill="#efefef">45 ms</text>
+<rect x="776" y="786.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="802.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">5.1× faster</text>
+<text x="32" y="842.5" font-size="13.5" fill="#efefef">10,000 rows, 10 at once</text>
+<rect x="282" y="827.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,827.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="836.0" font-size="10.5" fill="#9c9c9c">66 ms</text>
+<rect x="282" y="839.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,839.5 h216.9 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-216.9 z" fill="#e76624"/>
+<text x="680" y="848.0" font-size="10.5" font-weight="600" fill="#efefef">37 ms</text>
+<rect x="776" y="826.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="842.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">1.8× faster</text>
+<text x="32" y="888" font-size="11" font-weight="700" letter-spacing="1.2" fill="#9c9c9c">ONE QUERY AT A TIME<tspan font-weight="400" letter-spacing="0" dx="8">ms from the call to the result</tspan></text>
+<line x1="32" y1="894" x2="888" y2="894" stroke="#303030"/>
+<text x="32" y="922.5" font-size="13.5" fill="#efefef">Median</text>
+<rect x="282" y="907.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,907.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="916.0" font-size="10.5" fill="#9c9c9c">1.5 ms</text>
+<rect x="282" y="919.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,919.5 h33.6 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-33.6 z" fill="#e76624"/>
+<text x="680" y="928.0" font-size="10.5" font-weight="600" fill="#efefef">0.15 ms</text>
+<rect x="776" y="906.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="922.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">10.4× faster</text>
+<text x="32" y="962.5" font-size="13.5" fill="#efefef">99th percentile</text>
+<rect x="282" y="947.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,947.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="956.0" font-size="10.5" fill="#9c9c9c">3.3 ms</text>
+<rect x="282" y="959.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,959.5 h34.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-34.0 z" fill="#e76624"/>
+<text x="680" y="968.0" font-size="10.5" font-weight="600" fill="#efefef">0.32 ms</text>
+<rect x="776" y="946.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="962.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">10.3× faster</text>
+<text x="32" y="1008" font-size="11" font-weight="700" letter-spacing="1.2" fill="#9c9c9c">SERVER THREAD BLOCKED BY LARGE RESULTS<tspan font-weight="400" letter-spacing="0" dx="8">longest tick, ms</tspan></text>
+<line x1="32" y1="1014" x2="888" y2="1014" stroke="#303030"/>
+<text x="32" y="1042.5" font-size="13.5" fill="#efefef">5,000 rows, 20 times</text>
+<rect x="282" y="1027.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,1027.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="1036.0" font-size="10.5" fill="#9c9c9c">98 ms</text>
+<rect x="282" y="1039.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,1039.5 h229.9 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-229.9 z" fill="#e76624"/>
+<text x="680" y="1048.0" font-size="10.5" font-weight="600" fill="#efefef">59 ms</text>
+<rect x="776" y="1026.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="1042.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">1.7× shorter</text>
+<text x="32" y="1082.5" font-size="13.5" fill="#efefef">5,000 rows prepared, 20 times</text>
+<rect x="282" y="1067.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,1067.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="1076.0" font-size="10.5" fill="#9c9c9c">240 ms</text>
+<rect x="282" y="1079.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,1079.5 h99.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-99.0 z" fill="#e76624"/>
+<text x="680" y="1088.0" font-size="10.5" font-weight="600" fill="#efefef">64 ms</text>
+<rect x="776" y="1066.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="1082.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">3.8× shorter</text>
+<text x="32" y="1122.5" font-size="13.5" fill="#efefef">10,000 rows, 10 at once</text>
+<rect x="282" y="1107.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,1107.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="1116.0" font-size="10.5" fill="#9c9c9c">656 ms</text>
+<rect x="282" y="1119.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,1119.5 h94.6 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-94.6 z" fill="#e76624"/>
+<text x="680" y="1128.0" font-size="10.5" font-weight="600" fill="#efefef">166 ms</text>
+<rect x="776" y="1106.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="1122.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">4.0× shorter</text>
+<text x="32" y="1168" font-size="11" font-weight="700" letter-spacing="1.2" fill="#9c9c9c">SERVER, FOR THE WHOLE RUN<tspan font-weight="400" letter-spacing="0" dx="8">lower is lighter</tspan></text>
+<line x1="32" y1="1174" x2="888" y2="1174" stroke="#303030"/>
+<text x="32" y="1202.5" font-size="13.5" fill="#efefef">CPU time of the server</text>
+<rect x="282" y="1187.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,1187.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="1196.0" font-size="10.5" fill="#9c9c9c">29 s</text>
+<rect x="282" y="1199.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,1199.5 h145.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-145.0 z" fill="#e76624"/>
+<text x="680" y="1208.0" font-size="10.5" font-weight="600" fill="#efefef">11 s</text>
+<rect x="776" y="1186.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="1202.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">2.6× less</text>
+<text x="32" y="1242.5" font-size="13.5" fill="#efefef">Peak memory of the server</text>
+<rect x="282" y="1227.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,1227.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="1236.0" font-size="10.5" fill="#9c9c9c">698 MB</text>
+<rect x="282" y="1239.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,1239.5 h138.5 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-138.5 z" fill="#e76624"/>
+<text x="680" y="1248.0" font-size="10.5" font-weight="600" fill="#efefef">255 MB</text>
+<rect x="776" y="1226.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="1242.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">2.7× less</text>
+<text x="32" y="1282.5" font-size="13.5" fill="#efefef">Longest server hitch</text>
+<rect x="282" y="1267.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,1267.5 h386.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-386.0 z" fill="#338ced"/>
+<text x="680" y="1276.0" font-size="10.5" fill="#9c9c9c">660 ms</text>
+<rect x="282" y="1279.5" width="390" height="9" rx="4" fill="#262626"/>
+<path d="M282.0,1279.5 h136.6 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-136.6 z" fill="#e76624"/>
+<text x="680" y="1288.0" font-size="10.5" font-weight="600" fill="#efefef">238 ms</text>
+<rect x="776" y="1266.0" width="112" height="24" rx="12" fill="rgba(231,102,36,0.22)"/>
+<text x="832" y="1282.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#efefef">2.8× shorter</text>
+<text x="32" y="1326" font-size="11.5" fill="#9c9c9c">Each bar is scaled to the slower of its row. Run it on your server: see oxmysql/bench in the FiveRS repository.</text>
+</svg>

@@ -4,40 +4,44 @@ title: Performance
 
 # Performance
 
-The same operations, written in Lua, JS and Rust, timed in turns on the same server.
+Three sets of measurements, each on the same machine, with the runtimes taking turns:
 
-![FiveRS performance: Lua, JS and Rust on the same server](../benchmarks/results/0.9.2-windows-light.svg#gh-light-mode-only)
-![FiveRS performance: Lua, JS and Rust on the same server](../benchmarks/results/0.9.2-windows-dark.svg#gh-dark-mode-only)
+- [The server runtime](#the-server-runtime): the same operations written in Lua, JS and Rust.
+- [oxmysql](#oxmysql): the original oxmysql against FiveRS oxmysql, its replacement in Rust, under heavy load on a real database.
+- [The game client](#the-game-client): client scripts in JS and in Rust, in FiveM.
 
-## Results
+## The server runtime
 
-FiveRS 0.9.2 on the official FXServer build 38435, Windows: the median of three runs, each on a freshly started server. Milliseconds per 1,000 operations, the unit of `resmon`, and per restart for restarts; lower is better.
+![FiveRS performance: Lua, JS and Rust on the same server](../benchmarks/results/0.10.0-windows-light.svg#gh-light-mode-only)
+![FiveRS performance: Lua, JS and Rust on the same server](../benchmarks/results/0.10.0-windows-dark.svg#gh-dark-mode-only)
 
-| Operation | Lua | JS | Rust | Rust compared with Lua |
-|---|---:|---:|---:|---|
-| Native call (GetGameTimer) | 0.11 ms | 0.18 ms | **0.09 ms** | 1.2× faster |
-| Native call (GetHashKey) | 0.17 ms | 0.33 ms | **0.09 ms** | 1.8× faster |
-| Event, no arguments | 7.05 ms | 6.05 ms | **2.41 ms** | 2.9× faster |
-| Event with a table | 9.84 ms | 9.77 ms | **4.60 ms** | 2.1× faster |
-| Export call with a table | 12.0 ms | 11.9 ms | **5.00 ms** | 2.4× faster |
-| msgpack encode + decode | 2.27 ms | 3.30 ms | **0.53 ms** | 4.3× faster |
-| JSON encode + decode | 2.30 ms | 1.40 ms | **0.92 ms** | 2.5× faster |
-| Sort 1000 numbers | 190 ms | 152 ms | **11.4 ms** | 16.6× faster |
-| Nearest of 500 points | 23.0 ms | 0.86 ms | **0.72 ms** | 31.8× faster |
-| Build a string of 100 numbers | 16.0 ms | 2.71 ms | **2.67 ms** | 6.0× faster |
-| Restart a resource (per restart) | 4.10 ms | 56.7 ms | **2.75 ms** | 1.5× faster |
+FiveRS 0.10.0 on the official FXServer build 38435, Windows: the median of three runs, each on a freshly started server. Milliseconds per 1,000 operations, the unit of `resmon`, and per restart for restarts; lower is better.
 
-## What the numbers mean
+| Operation | Lua | JS | Rust | Rust compared with Lua | Rust compared with JS |
+|---|---:|---:|---:|---|---|
+| Native call (GetGameTimer) | 0.12 ms | 0.18 ms | **0.09 ms** | 1.3× faster | 2.0× faster |
+| Native call (GetHashKey) | 0.17 ms | 0.33 ms | **0.10 ms** | 1.7× faster | 3.3× faster |
+| Event, no arguments | 7.55 ms | 6.25 ms | **2.48 ms** | 3.0× faster | 2.5× faster |
+| Event with a table | 10.3 ms | 9.77 ms | **4.62 ms** | 2.2× faster | 2.1× faster |
+| Export call with a table | 12.4 ms | 12.1 ms | **4.98 ms** | 2.5× faster | 2.4× faster |
+| msgpack encode + decode | 2.38 ms | 3.39 ms | **0.53 ms** | 4.5× faster | 6.4× faster |
+| JSON encode + decode | 2.38 ms | 1.42 ms | **0.92 ms** | 2.6× faster | 1.5× faster |
+| Sort 1000 numbers | 196 ms | 153 ms | **12.4 ms** | 15.9× faster | 12.4× faster |
+| Nearest of 500 points | 24.1 ms | 0.89 ms | **0.72 ms** | 33.4× faster | 1.2× faster |
+| Build a string of 100 numbers | 16.2 ms | 2.79 ms | **2.61 ms** | 6.2× faster | 1.1× faster |
+| Restart a resource (per restart) | 4.40 ms | 57.9 ms | **2.80 ms** | 1.6× faster | 20.7× faster |
 
-- **Script logic is where Rust gains most.** Sorting, searching and building data run 6 to 32 times faster than in Lua. JS, with its JIT compiler, comes closest: Rust is level with it on building a string, 1.2 times faster on the nearest point and 13 times faster on sorting.
-- **Events, exports and serialization are 2 to 4 times faster.** Rust encodes its arguments with typed `serde` code, without walking a dynamic table.
-- **Native calls are faster than in Lua.** Each call crosses the sandbox and its arguments are checked, yet it costs about 0.09 ms per 1,000 calls, against 0.11 ms (`GetGameTimer`) and 0.17 ms (`GetHashKey`) in Lua. Before 0.9.1 they cost about three times more.
-- **Restarts are 1.5 times faster than Lua.** The compiled module is kept in memory, and a resource that starts again with the same file reuses it: neither compiling nor hashing the file. JS starts a new engine each time.
+### What the numbers mean
+
+- **Script logic is where Rust gains most.** Sorting, searching and building data run 6 to 33 times faster than in Lua. JS, with its JIT compiler, comes closest: Rust is level with it on building a string, 1.2 times faster on the nearest point and 12 times faster on sorting.
+- **Events, exports and serialization are 2 to 4.5 times faster.** Rust encodes its arguments with typed `serde` code, without walking a dynamic table.
+- **Native calls are faster than in Lua.** Each call crosses the sandbox and its arguments are checked, yet it costs 0.09 to 0.10 ms per 1,000 calls, against 0.12 and 0.17 ms in Lua.
+- **Restarts are 1.6 times faster than Lua.** The compiled module is kept in memory, and a resource that starts again with the same file reuses it. JS starts a new engine each time.
 - **The build settings count.** Scripts are built with `opt-level = 3` and the LLVM flags of the `.cargo/config.toml` that `cargo fivers new` writes ([cargo fivers](reference/cargo-fivers.md#build-settings)). With `opt-level = "s"`, the setting of scripts made before 0.9.2, CPU-bound code runs up to twice as slow.
 
-In practice: nothing a script does is slower than in Lua or JS, and the more work it does, the more it gains.
+The results of 0.10 are within a few percent of those of 0.9.2, for the three runtimes alike: the runtime gained TCP connections without slowing anything else down.
 
-## How it is measured
+### How it is measured
 
 | Operation | What each runtime does |
 |---|---|
@@ -55,8 +59,81 @@ In practice: nothing a script does is slower than in Lua or JS, and the more wor
 
 Each operation runs in batches that grow until they take at least 250 ms together. The data is the same in every runtime, made by the same generator from the same seed. The runtimes take turns, Lua, then JS, then Rust, so they never run at the same time.
 
-Absolute times depend on the machine: compare the runtimes with each other, on the same server.
+## oxmysql
+
+[FiveRS oxmysql](https://github.com/Cs1pippo06/FiveRS/tree/main/oxmysql) replaces [oxmysql](https://github.com/overextended/oxmysql), the database resource that ESX, QBCore and ox_core use, with the same exports, the same `MySQL` Lua library and the same results, checked byte for byte in 88 cases. It is written in Rust on the [TCP connections](scripting/network-and-time.md) of FiveRS. Both were driven by the same Lua resource under heavy load, through `MySQL.*`:
+
+![oxmysql in Rust: FiveRS oxmysql against the original](../oxmysql/bench/results/0.1.0-windows-light.svg#gh-light-mode-only)
+![oxmysql in Rust: FiveRS oxmysql against the original](../oxmysql/bench/results/0.1.0-windows-dark.svg#gh-dark-mode-only)
+
+oxmysql 2.14.4 and FiveRS oxmysql 0.1.0 on FXServer 38435, Windows, with MariaDB 12.2 on the same machine: the median of three runs of each, taking turns, each on a freshly started server. Operations per second, higher is better:
+
+| Workload | oxmysql (JS) | FiveRS oxmysql | |
+|---|---:|---:|---:|
+| 20,000 selects by id, at once | 5,444 | **18,151** | 3.3× |
+| 10,000 selects by an indexed string | 5,320 | **16,877** | 3.2× |
+| 20,000 prepared selects by id | 5,013 | **17,575** | 3.5× |
+| 20,000 scalars | 6,567 | **20,804** | 3.2× |
+| 10,000 selects with named placeholders | 6,523 | **19,721** | 3.0× |
+| 10,000 inserts | 4,001 | **9,383** | 2.3× |
+| 5,000 updates | 3,798 | **9,543** | 2.5× |
+| 1,000 transactions of 5 queries | 985 | **4,763** | 4.8× |
+| A batch of 5,000 prepared inserts | 626 | **1,880** | 3.0× |
+| 3,000 selects, one awaited at a time | 590 | **6,161** | 10.4× |
+| 128 players loading, saving and logging | 4,219 | **7,876** | 1.9× |
+| Rows read, 5,000-row results | 137,047 | **274,848** | 2.0× |
+| Rows read, 5,000-row prepared results | 43,413 | **220,885** | 5.1× |
+| Rows read, 10 full 10,000-row tables at once | 152,313 | **268,920** | 1.8× |
+
+One query at a time, from the call to the result, and the server for a whole run:
+
+| | oxmysql (JS) | FiveRS oxmysql |
+|---|---:|---:|
+| Median latency | 1.54 ms | **0.15 ms** |
+| 90th percentile | 2.58 ms | **0.19 ms** |
+| 99th percentile | 3.29 ms | **0.32 ms** |
+| Slowest of 3,000 | 11.6 ms | **0.47 ms** |
+| CPU time of the server process | 28.8 s | **11.0 s** |
+| Peak memory of the server process | 698 MB | **255 MB** |
+| Server hitch warnings per run | 11 | **4** |
+| Longest hitch | 660 ms | **238 ms** |
+| Longest tick, 10 full tables at once | 656 ms | **166 ms** |
+
+### Where the difference comes from
+
+- **Less work per query.** oxmysql goes through the `mysql2` driver in the JS runtime: it builds a JS object for every row, and the result is then encoded again as MessagePack for Lua. FiveRS oxmysql decodes the rows of the MySQL protocol straight into the MessagePack that Lua receives, with nothing in between.
+- **Replies are handled at once.** The connections run on the event loop of the server's main thread, and the runtime ticks the resource as soon as a reply arrives, so a script that awaits a query gets its result in the same iteration of the server loop.
+- **Less memory to manage.** The rows of oxmysql live as JS objects until the garbage collector frees them; the Rust module allocates little and frees it as soon as the result is delivered.
+- **What is left is Lua.** The remaining hitches come from the Lua resource of the benchmark: it starts up to 20,000 queries in one tick and decodes every large result it receives.
+
+The resources and the steps to run this benchmark on your server are in [`bench/`](https://github.com/Cs1pippo06/FiveRS/tree/main/oxmysql/bench) of the oxmysql folder.
+
+## The game client
+
+Client scripts run in the game's JS runtime through the [client bridge](client/bridge.md), a preview in 0.10. Time per call in FiveM on Windows, the median of three runs:
+
+![FiveRS on the game client: time per call of JS and Rust](../benchmarks/results/0.10.0-client-windows-light.svg#gh-light-mode-only)
+![FiveRS on the game client: time per call of JS and Rust](../benchmarks/results/0.10.0-client-windows-dark.svg#gh-dark-mode-only)
+
+| Operation | JS | Rust | Rust compared with JS |
+|---|---:|---:|---|
+| Sort 1000 numbers | 168 µs | **10.3 µs** | 16.4× faster |
+| Build a string of 100 numbers | **1.06 µs** | 2.27 µs | 2.1× slower |
+| `GetGameTimer` | **250 ns** | 354 ns | 1.4× slower |
+| `GetHashKey('adder')` | **463 ns** | 638 ns | 1.4× slower |
+| `DisableControlAction`, no result | **252 ns** | 402 ns | 1.6× slower |
+| `GetEntityCoords`, a vector | **778 ns** | 948 ns | 1.2× slower |
+| `GetGroundZFor_3dCoord`, an out-parameter | 8.66 µs | 8.79 µs | level |
+| `GetCurrentResourceName`, a string back | **696 ns** | 1.07 µs | 1.5× slower |
+
+On the client, Rust is 16 times faster than JS on script logic, and a native call costs 0.1 to 0.4 µs more, because it crosses from WebAssembly into JS before reaching the game. Natives that do real work in the game cost the same. The bridge became about three times faster during 0.10: `GetHashKey` went from 1.4 to 2 µs to 0.64 µs.
 
 ## Measure it yourself
 
-The benchmark resources are in [`benchmarks/`](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks) in the repository. Build the two Rust resources with `cargo fivers build`, copy the Lua and JS ones, `ensure` them, and start the server: the table appears on the console after about half a minute, and `fivers_bench` runs it again. The folder's README has the steps and a script that draws this chart from your own runs.
+Absolute times depend on the machine: compare the runtimes with each other, on the same server.
+
+- **Server runtime**: the resources are in [`benchmarks/`](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks). Build the two Rust resources with `cargo fivers build`, copy the Lua and JS ones, `ensure` them, and start the server: the table appears on the console after about half a minute, and `fivers_bench` runs it again.
+- **oxmysql**: see [`bench/`](https://github.com/Cs1pippo06/FiveRS/tree/main/oxmysql/bench) in the oxmysql folder.
+- **Client**: build [`benchmarks/client-rust`](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks/client-rust), `ensure` it with [`bench-client-js`](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks/resources/bench-client-js), and type `/bench_client_rust` and `/bench_client_js` in the F8 console.
+
+The [benchmarks README](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks) has the steps and the scripts that draw these charts from your own runs.

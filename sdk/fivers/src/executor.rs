@@ -257,6 +257,7 @@ pub(crate) fn run_ready() {
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 pub(crate) fn tick() {
     let now = now();
+    crate::net::wake_waiting();
 
     let due: Vec<Rc<TimerState>> = EXECUTOR.with(|executor| {
         let mut executor = executor.borrow_mut();
@@ -319,11 +320,22 @@ fn current_time() -> i64 {
 fn read_clock() -> Option<i64> {
     use crate::native::{NativeCall, ResultKind};
 
-    const GET_GAME_TIMER: u64 = 0xa4ea0691;
-    NativeCall::new()
-        .invoke(GET_GAME_TIMER, ResultKind::Long)
-        .ok()
-        .map(|results| results.long(0))
+    // GET_GAME_TIMER of the server, and the game's own on a client, where
+    // the server's does not exist: an unknown native returns 0.
+    const SERVER_GET_GAME_TIMER: u64 = 0xa4ea0691;
+    const GAME_GET_GAME_TIMER: u64 = 0x9cd27b0045628463;
+
+    if crate::is_server() {
+        NativeCall::new()
+            .invoke(SERVER_GET_GAME_TIMER, ResultKind::Long)
+            .ok()
+            .map(|results| results.long(0))
+    } else {
+        NativeCall::new()
+            .invoke(GAME_GET_GAME_TIMER, ResultKind::Int)
+            .ok()
+            .map(|results| i64::from(results.int(0)))
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]

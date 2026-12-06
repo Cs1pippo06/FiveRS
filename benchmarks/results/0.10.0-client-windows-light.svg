@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="572" viewBox="0 0 920 572" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="FiveRS on the game client: time per call of JS and Rust">
+<rect x="0.5" y="0.5" width="919" height="571" rx="14" fill="#ffffff" stroke="#e7e7e7"/>
+<text x="32" y="54" font-size="24" font-weight="700" fill="#191919">FiveRS on the game client (preview)</text>
+<text x="32" y="78" font-size="13" fill="#666666">Time per call in the game, through the client bridge, lower is better. FiveRS 0.10.0 in FiveM on Windows, median of 3 runs.</text>
+<rect x="302" y="92" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="320" y="102.5" font-size="13" fill="#191919">JS</text>
+<rect x="374" y="92" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="392" y="102.5" font-size="13" fill="#191919">Rust</text>
+<text x="832" y="102.5" font-size="12" text-anchor="middle" fill="#666666">Rust vs JS</text>
+<text x="32" y="142" font-size="11" font-weight="700" letter-spacing="1.2" fill="#666666">SCRIPT LOGIC</text>
+<line x1="32" y1="148" x2="888" y2="148" stroke="#e7e7e7"/>
+<text x="32" y="176.5" font-size="13.5" fill="#191919">Sort 1000 numbers</text>
+<rect x="302" y="161.5" width="380" height="9" rx="4" fill="#efefef"/>
+<path d="M302.0,161.5 h376.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-376.0 z" fill="#257de0"/>
+<text x="690" y="170.0" font-size="10.5" fill="#666666">168 µs</text>
+<rect x="302" y="173.5" width="380" height="9" rx="4" fill="#efefef"/>
+<path d="M302.0,173.5 h19.2 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-19.2 z" fill="#f47230"/>
+<text x="690" y="182.0" font-size="10.5" font-weight="600" fill="#191919">10 µs</text>
+<rect x="776" y="160.0" width="112" height="24" rx="12" fill="rgba(244,114,48,0.16)"/>
+<text x="832" y="176.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">16.4× faster</text>
+<text x="32" y="216.5" font-size="13.5" fill="#191919">Build a string of 100 numbers</text>
+<rect x="302" y="201.5" width="380" height="9" rx="4" fill="#efefef"/>
+<path d="M302.0,201.5 h173.3 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-173.3 z" fill="#257de0"/>
+<text x="690" y="210.0" font-size="10.5" fill="#666666">1.1 µs</text>
+<rect x="302" y="213.5" width="380" height="9" rx="4" fill="#efefef"/>
+<path d="M302.0,213.5 h376.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-376.0 z" fill="#f47230"/>
+<text x="690" y="222.0" font-size="10.5" font-weight="600" fill="#191919">2.3 µs</text>
+<rect x="776" y="200.0" width="112" height="24" rx="12" fill="rgba(120,120,120,0.16)"/>
+<text x="832" y="216.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">2.1× slower</text>
+<text x="32" y="262" font-size="11" font-weight="700" letter-spacing="1.2" fill="#666666">NATIVE CALLS</text>
+<line x1="32" y1="268" x2="888" y2="268" stroke="#e7e7e7"/>
+<text x="32" y="296.5" font-size="13.5" fill="#191919">GetGameTimer</text>
+<rect x="302" y="281.5" width="380" height="9" rx="4" fill="#efefef"/>
+<path d="M302.0,281.5 h264.4 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-264.4 z" fill="#257de0"/>
+<text x="690" y="290.0" font-size="10.5" fill="#666666">250 ns</text>
+<rect x="302" y="293.5" width="380" height="9" rx="4" fill="#efefef"/>
+<path d="M302.0,293.5 h376.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-376.0 z" fill="#f47230"/>
+<text x="690" y="302.0" font-size="10.5" font-weight="600" fill="#191919">354 ns</text>
+<rect x="776" y="280.0" width="112" height="24" rx="12" fill="rgba(120,120,120,0.16)"/>
+<text x="832" y="296.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">1.4× slower</text>
+<text x="32" y="336.5" font-size="13.5" fill="#191919">GetHashKey, a string</text>
+<rect x="302" y="321.5" width="380" height="9" rx="4" fill="#efefef"/>
+<path d="M302.0,321.5 h271.8 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-271.8 z" fill="#257de0"/>
+<text x="690" y="330.0" font-size="10.5" fill="#666666">463 ns</text>
+<rect x="302" y="333.5" width="380" height="9" rx="4" fill="#efefef"/>
+<path d="M302.0,333.5 h376.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-376.0 z" fill="#f47230"/>
+<text x="690" y="342.0" font-size="10.5" font-weight="600" fill="#191919">638 ns</text>
+<rect x="776" y="320.0" width="112" height="24" rx="12" fill="rgba(120,120,120,0.16)"/>
+<text x="832" y="336.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">1.4× slower</text>
+<text x="32" y="376.5" font-size="13.5" fill="#191919">DisableControlAction, no result</text>
+<rect x="302" y="361.5" width="380" height="9" rx="4" fill="#efefef"/>
+<path d="M302.0,361.5 h234.2 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-234.2 z" fill="#257de0"/>
+<text x="690" y="370.0" font-size="10.5" fill="#666666">252 ns</text>
+<rect x="302" y="373.5" width="380" height="9" rx="4" fill="#efefef"/>
+<path d="M302.0,373.5 h376.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-376.0 z" fill="#f47230"/>
+<text x="690" y="382.0" font-size="10.5" font-weight="600" fill="#191919">402 ns</text>
+<rect x="776" y="360.0" width="112" height="24" rx="12" fill="rgba(120,120,120,0.16)"/>
+<text x="832" y="376.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">1.6× slower</text>
+<text x="32" y="416.5" font-size="13.5" fill="#191919">GetEntityCoords, a vector</text>
+<rect x="302" y="401.5" width="380" height="9" rx="4" fill="#efefef"/>
+<path d="M302.0,401.5 h307.9 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-307.9 z" fill="#257de0"/>
+<text x="690" y="410.0" font-size="10.5" fill="#666666">778 ns</text>
+<rect x="302" y="413.5" width="380" height="9" rx="4" fill="#efefef"/>
+<path d="M302.0,413.5 h376.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-376.0 z" fill="#f47230"/>
+<text x="690" y="422.0" font-size="10.5" font-weight="600" fill="#191919">948 ns</text>
+<rect x="776" y="400.0" width="112" height="24" rx="12" fill="rgba(120,120,120,0.16)"/>
+<text x="832" y="416.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">1.2× slower</text>
+<text x="32" y="456.5" font-size="13.5" fill="#191919">GetGroundZFor_3dCoord, out-param</text>
+<rect x="302" y="441.5" width="380" height="9" rx="4" fill="#efefef"/>
+<path d="M302.0,441.5 h370.4 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-370.4 z" fill="#257de0"/>
+<text x="690" y="450.0" font-size="10.5" fill="#666666">8.7 µs</text>
+<rect x="302" y="453.5" width="380" height="9" rx="4" fill="#efefef"/>
+<path d="M302.0,453.5 h376.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-376.0 z" fill="#f47230"/>
+<text x="690" y="462.0" font-size="10.5" font-weight="600" fill="#191919">8.8 µs</text>
+<rect x="776" y="440.0" width="112" height="24" rx="12" fill="rgba(120,120,120,0.16)"/>
+<text x="832" y="456.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">level</text>
+<text x="32" y="496.5" font-size="13.5" fill="#191919">GetCurrentResourceName, a string back</text>
+<rect x="302" y="481.5" width="380" height="9" rx="4" fill="#efefef"/>
+<path d="M302.0,481.5 h244.1 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-244.1 z" fill="#257de0"/>
+<text x="690" y="490.0" font-size="10.5" fill="#666666">696 ns</text>
+<rect x="302" y="493.5" width="380" height="9" rx="4" fill="#efefef"/>
+<path d="M302.0,493.5 h376.0 a4,4 0 0 1 4,4 v1 a4,4 0 0 1 -4,4 h-376.0 z" fill="#f47230"/>
+<text x="690" y="502.0" font-size="10.5" font-weight="600" fill="#191919">1.1 µs</text>
+<rect x="776" y="480.0" width="112" height="24" rx="12" fill="rgba(120,120,120,0.16)"/>
+<text x="832" y="496.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">1.5× slower</text>
+<text x="32" y="540" font-size="11.5" fill="#666666">Each bar is scaled to the slower of its row. Run it in your game: see benchmarks/ in the repository.</text>
+</svg>
