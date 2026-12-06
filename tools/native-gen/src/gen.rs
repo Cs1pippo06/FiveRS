@@ -786,6 +786,179 @@ pub fn generate_raw(doc: &Document) -> Result<String, String> {
     Ok(out)
 }
 
+/// The documentation site's reference of one API set: an `index.md` and one
+/// page per [category], as (file name, Markdown) pairs.
+///
+/// Each native shows the Rust functions, the Lua name and a link to the
+/// official documentation. The descriptions themselves are not copied: they
+/// belong to the native documentation of Cfx.re.
+pub fn reference(doc: &Document) -> Result<Vec<(String, String)>, String> {
+    let mut pages: BTreeMap<String, Vec<Entry>> = BTreeMap::new();
+    for native in &doc.natives {
+        let wrapper = wrapper(native)?;
+        let signatures = wrapper
+            .code
+            .lines()
+            .filter_map(|line| line.strip_prefix("pub fn "))
+            .map(|line| format!("fn {}", line.trim_end().trim_end_matches('{').trim_end()))
+            .collect::<Vec<_>>();
+        pages
+            .entry(category(&native.name).to_owned())
+            .or_default()
+            .push(Entry {
+                lua: pascal_name(&native.name),
+                native,
+                signatures,
+            });
+    }
+
+    let mut files = Vec::new();
+    let mut index = format!(
+        "---\n\
+         title: Natives\n\
+         sidebar_position: 1\n\
+         ---\n\
+         \n\
+         # Natives\n\
+         \n\
+         Every native of the `{apiset}` API set, {count} in all, is a function of \
+         `fivers::natives::{apiset}`, generated from the official native declarations: \
+         the same natives, in the same selection, as the Lua, JS and C# runtimes.\n\
+         \n\
+         Each native has two functions. The plain one, such as `get_player_name`, panics \
+         when the native fails, as Lua raises an error; the `try_` one, such as \
+         `try_get_player_name`, returns a `Result` instead. Under its Lua name, the same \
+         function is in `fivers::raw`: `fivers::raw::GetPlayerName`.\n\
+         \n\
+         The parameters and results are those of the Lua functions:\n\
+         \n\
+         | Parameter or result | In Rust |\n\
+         |---|---|\n\
+         | `char*` | `impl StrArg`: text, `None`, or a number (`0` is sent as `nil`, as in Lua) |\n\
+         | `Hash` | `impl HashArg`: a number, or a name hashed like `GetHashKey` |\n\
+         | `Entity`, `Ped`, `Vehicle`, `Object` | `impl EntityArg`: a handle, or one of the entity types |\n\
+         | `func` | `impl FuncArg`: a `Callback` or a `FuncRef` |\n\
+         | `BOOL` | `bool` |\n\
+         | `Vector3` | `Vector3` |\n\
+         | `object` | any `serde` type |\n\
+         | pointers | returned with the result, in a tuple |\n\
+         \n\
+         The description of each native is in the official documentation, linked from \
+         its entry.\n\
+         \n\
+         | Category | Natives |\n\
+         |---|---|\n",
+        apiset = doc.apiset,
+        count = doc.natives.len()
+    );
+
+    for (title, natives) in &mut pages {
+        natives.sort_by(|a, b| a.lua.cmp(&b.lua));
+        let file = format!("{}.md", title.to_ascii_lowercase().replace(' ', "-"));
+        let _ = writeln!(index, "| [{title}]({file}) | {} |", natives.len());
+
+        let mut page = format!(
+            "---\n\
+             title: {title}\n\
+             ---\n\
+             \n\
+             # {title}\n\
+             \n\
+             The natives of `fivers::natives::{apiset}` for {subject}. See \
+             [Natives](index.md) for how their parameters and results map to Rust.\n",
+            apiset = doc.apiset,
+            subject = match title.as_str() {
+                "Server" => "the server, and those that fit no other page".to_owned(),
+                "KVP" => "the resource KVP".to_owned(),
+                other => other.to_ascii_lowercase(),
+            }
+        );
+        for Entry {
+            lua,
+            native,
+            signatures,
+        } in natives.iter()
+        {
+            let rust = function_name(&native.name);
+            let digits = native
+                .hash
+                .trim_start_matches("0x")
+                .trim_start_matches("0X")
+                .to_ascii_uppercase();
+            let _ = write!(
+                page,
+                "\n## {lua} {{#{rust}}}\n\n```rust\n{}\n```\n\n\
+                 Lua: `{lua}` · Hash: `0x{digits}` · \
+                 [Documentation](https://docs.fivem.net/natives/?_0x{digits})\n",
+                signatures.join("\n")
+            );
+            let aliases: Vec<String> = native
+                .aliases
+                .iter()
+                .map(|alias| pascal_name(alias))
+                .filter(|alias| alias != lua)
+                .map(|alias| format!("`{alias}`"))
+                .collect();
+            if !aliases.is_empty() {
+                let _ = writeln!(page, "\nAlso known as {}.", aliases.join(", "));
+            }
+        }
+        files.push((file, page));
+    }
+    files.insert(0, ("index.md".to_owned(), index));
+    Ok(files)
+}
+
+/// One native of a reference page.
+struct Entry<'a> {
+    lua: String,
+    native: &'a Native,
+    signatures: Vec<String>,
+}
+
+/// The page of a native, from the words of its name: the first rule that
+/// matches wins, so `GET_PLAYER_PED` is a player native and
+/// `GET_VEHICLE_PED_IS_IN` a vehicle native.
+pub fn category(name: &str) -> &'static str {
+    // Each rule needs all the words of one of its groups.
+    const RULES: &[(&[&[&str]], &str)] = &[
+        (&[&["STATE", "BAG"]], "State bags"),
+        (&[&["KVP"]], "KVP"),
+        (&[&["CONVAR"]], "Convars"),
+        (&[&["RESOURCE"], &["RESOURCES"]], "Resources"),
+        (&[&["BLIP"]], "Blips"),
+        (&[&["PLAYER"], &["PLAYERS"]], "Players"),
+        (
+            &[
+                &["VEHICLE"],
+                &["VEHICLES"],
+                &["HELI"],
+                &["TRAIN"],
+                &["TRAILER"],
+                &["BOAT"],
+                &["PLANE"],
+                &["PLATE"],
+                &["SUBMARINE"],
+            ],
+            "Vehicles",
+        ),
+        (&[&["PED"], &["PEDS"]], "Peds"),
+        (&[&["OBJECT"], &["OBJECTS"]], "Objects"),
+        (&[&["ENTITY"], &["ENTITIES"]], "Entities"),
+        (&[&["EVENT"], &["EVENTS"]], "Events"),
+    ];
+    let words: Vec<String> = name
+        .trim_start_matches('_')
+        .split('_')
+        .map(|word| word.to_ascii_uppercase())
+        .collect();
+    let has = |key: &&str| words.iter().any(|word| word == key);
+    RULES
+        .iter()
+        .find(|(groups, _)| groups.iter().any(|group| group.iter().all(has)))
+        .map_or("Server", |(_, category)| category)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -998,5 +1171,43 @@ mod tests {
         let mut out = String::new();
         doc_lines(&mut out, "", "a\n```\nb");
         assert_eq!(out, "/// a\n/// ```text\n/// b\n/// ```\n");
+    }
+
+    #[test]
+    fn reference_pages() {
+        let doc: Document = serde_json::from_str(
+            r#"{"apiset":"server","natives":[
+                {"name":"GET_PLAYER_PING","hash":"0xFF1290D4",
+                 "arguments":[{"argName":"playerSrc","name":"charPtr","nativeType":"string"}],
+                 "returns":{"name":"int","nativeType":"int"}},
+                {"name":"GET_CONVAR_INT","hash":"0x935C0AB2",
+                 "arguments":[{"argName":"varName","name":"charPtr","nativeType":"string"},
+                              {"argName":"default_","name":"int","nativeType":"int"}],
+                 "returns":{"name":"int","nativeType":"int"}}
+            ]}"#,
+        )
+        .unwrap();
+        let files = reference(&doc).unwrap();
+        let names: Vec<&str> = files.iter().map(|(name, _)| name.as_str()).collect();
+        assert_eq!(names, ["index.md", "convars.md", "players.md"]);
+        assert!(files[0].1.contains("| [Convars](convars.md) | 1 |"));
+        assert!(files[0].1.contains("| [Players](players.md) | 1 |"));
+        let cfx = &files[2].1;
+        assert!(cfx.contains("## GetPlayerPing {#get_player_ping}"));
+        assert!(cfx.contains("fn get_player_ping(player_src: impl StrArg) -> i32\n"));
+        assert!(cfx.contains("fn try_get_player_ping(player_src: impl StrArg) -> Result<i32>\n"));
+        assert!(cfx.contains("[Documentation](https://docs.fivem.net/natives/?_0xFF1290D4)"));
+    }
+
+    #[test]
+    fn categories() {
+        assert_eq!(category("GET_PLAYER_PED"), "Players");
+        assert_eq!(category("GET_VEHICLE_PED_IS_IN"), "Vehicles");
+        assert_eq!(category("GET_STATE_BAG_VALUE"), "State bags");
+        assert_eq!(category("SET_RESOURCE_KVP"), "KVP");
+        assert_eq!(category("GET_ENTITY_COORDS"), "Entities");
+        assert_eq!(category("GET_GAME_TIMER"), "Server");
+        assert_eq!(category("_ADD_BLIP_FOR_AREA"), "Blips");
+        assert_eq!(category("STATE_OF_THINGS"), "Server");
     }
 }

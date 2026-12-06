@@ -1,0 +1,85 @@
+import clsx from 'clsx';
+import Link from '@docusaurus/Link';
+import Layout from '@theme/Layout';
+import CodeBlock from '@theme/CodeBlock';
+import Heading from '@theme/Heading';
+
+import styles from './index.module.css';
+
+const example = `use fivers::natives::server as natives;
+use fivers::prelude::*;
+
+#[fivers::main]
+fn main() {
+    let resource = natives::get_current_resource_name().unwrap_or_default();
+    println!("{resource} started");
+}
+
+/// From Lua: TriggerEvent('my_script:hello', 'world')
+#[fivers::event("my_script:hello")]
+fn hello(who: String) {
+    println!("hello {who}");
+}
+
+/// From Lua: exports.my_script:add(2, 3)
+#[fivers::export]
+fn add(a: i64, b: i64) -> i64 {
+    a + b
+}`;
+
+const features = [
+  {
+    title: 'Next to Lua and JS',
+    text: 'A Rust resource uses the same natives, events, exports, commands and state bags as a Lua one. Lua and Rust resources call each other without knowing what the other is written in.',
+  },
+  {
+    title: 'In a sandbox',
+    text: 'Scripts are WebAssembly modules run by Wasmtime, with limits on time and memory. A crash or an endless loop stops the script, not the server.',
+  },
+  {
+    title: 'Faster scripts',
+    text: 'Script logic runs up to 16 times faster than in Lua, and events, exports and serialization about twice as fast.',
+    link: {to: '/docs/performance', label: 'See the benchmarks'},
+  },
+];
+
+export default function Home() {
+  return (
+    <Layout description="Write FiveM server scripts in Rust">
+      <header className={clsx('hero hero--primary', styles.hero)}>
+        <div className="container">
+          <Heading as="h1" className="hero__title">
+            FiveRS
+          </Heading>
+          <p className="hero__subtitle">Rust scripts for FiveM servers</p>
+          <div className={styles.buttons}>
+            <Link className="button button--secondary button--lg" to="/docs/server/installation">
+              Install on a server
+            </Link>
+            <Link className="button button--secondary button--lg" to="/docs/scripting/getting-started">
+              Write your first script
+            </Link>
+          </div>
+        </div>
+      </header>
+      <main>
+        <section className={styles.features}>
+          <div className="container">
+            <div className="row">
+              {features.map((feature) => (
+                <div key={feature.title} className={clsx('col col--4', styles.feature)}>
+                  <Heading as="h3">{feature.title}</Heading>
+                  <p>{feature.text}</p>
+                  {feature.link && <Link to={feature.link.to}>{feature.link.label} →</Link>}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+        <div className={clsx('container', styles.code)}>
+          <CodeBlock language="rust">{example}</CodeBlock>
+        </div>
+      </main>
+    </Layout>
+  );
+}

@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="944" viewBox="0 0 920 944" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="FiveRS performance: time per operation of Lua, JS and Rust on the same server">
+<rect x="0.5" y="0.5" width="919" height="943" rx="14" fill="#ffffff" stroke="#e7e7e7"/>
+<text x="32" y="54" font-size="24" font-weight="700" fill="#191919">FiveRS performance</text>
+<text x="32" y="78" font-size="13" fill="#666666">Milliseconds per 1,000 operations on the same server, lower is better. FiveRS 0.9.0 on the official FXServer 38435, Windows, median of 3 runs.</text>
+<rect x="32.0" y="104" width="274.7" height="96" rx="12" fill="#f6f6f6"/>
+<rect x="32.0" y="124" width="4" height="56" rx="2" fill="#f47230"/>
+<text x="54.0" y="154" font-size="38" font-weight="700" fill="#191919">16.7<tspan font-size="28" dx="1">×</tspan></text>
+<text x="54.0" y="176" font-size="14" font-weight="600" fill="#191919">faster script logic than Lua</text>
+<text x="54.0" y="192" font-size="12" fill="#666666">nearest of 500 points</text>
+<rect x="322.7" y="104" width="274.7" height="96" rx="12" fill="#f6f6f6"/>
+<rect x="322.7" y="124" width="4" height="56" rx="2" fill="#f47230"/>
+<text x="344.7" y="154" font-size="38" font-weight="700" fill="#191919">2.3<tspan font-size="28" dx="1">×</tspan></text>
+<text x="344.7" y="176" font-size="14" font-weight="600" fill="#191919">faster events than Lua</text>
+<text x="344.7" y="192" font-size="12" fill="#666666">TriggerEvent, no arguments</text>
+<rect x="613.3" y="104" width="274.7" height="96" rx="12" fill="#f6f6f6"/>
+<rect x="613.3" y="124" width="4" height="56" rx="2" fill="#f47230"/>
+<text x="635.3" y="154" font-size="38" font-weight="700" fill="#191919">1.9<tspan font-size="28" dx="1">×</tspan></text>
+<text x="635.3" y="176" font-size="14" font-weight="600" fill="#191919">faster exports than Lua</text>
+<text x="635.3" y="192" font-size="12" fill="#666666">export call with a table</text>
+<rect x="262" y="220" width="12" height="12" rx="3" fill="#b0b0b0"/>
+<text x="280" y="230.5" font-size="13" fill="#191919">Lua</text>
+<rect x="334" y="220" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="352" y="230.5" font-size="13" fill="#191919">JS</text>
+<rect x="406" y="220" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="424" y="230.5" font-size="13" fill="#191919">Rust</text>
+<text x="828" y="230.5" font-size="12" text-anchor="middle" fill="#666666">Rust vs Lua</text>
+<text x="32" y="268" font-size="11" font-weight="700" letter-spacing="1.2" fill="#666666">SCRIPT LOGIC</text>
+<line x1="32" y1="274" x2="888" y2="274" stroke="#e7e7e7"/>
+<text x="32" y="305.5" font-size="13.5" fill="#191919">Sort 1000 numbers</text>
+<rect x="262" y="286.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,286.0 h406.0 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-406.0 z" fill="#b0b0b0"/>
+<text x="680" y="293.5" font-size="10.5" fill="#666666">194 ms</text>
+<rect x="262" y="297.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,297.0 h324.6 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-324.6 z" fill="#257de0"/>
+<text x="680" y="304.5" font-size="10.5" fill="#666666">156 ms</text>
+<rect x="262" y="308.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,308.0 h23.8 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-23.8 z" fill="#f47230"/>
+<text x="680" y="315.5" font-size="10.5" font-weight="600" fill="#191919">13.2 ms</text>
+<rect x="768" y="289.0" width="120" height="24" rx="12" fill="rgba(244,114,48,0.16)"/>
+<text x="828" y="305.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">14.8× faster</text>
+<text x="32" y="351.5" font-size="13.5" fill="#191919">Nearest of 500 points</text>
+<rect x="262" y="332.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,332.0 h406.0 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-406.0 z" fill="#b0b0b0"/>
+<text x="680" y="339.5" font-size="10.5" fill="#666666">23.1 ms</text>
+<rect x="262" y="343.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,343.0 h11.5 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-11.5 z" fill="#257de0"/>
+<text x="680" y="350.5" font-size="10.5" fill="#666666">0.87 ms</text>
+<rect x="262" y="354.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,354.0 h20.6 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-20.6 z" fill="#f47230"/>
+<text x="680" y="361.5" font-size="10.5" font-weight="600" fill="#191919">1.38 ms</text>
+<rect x="768" y="335.0" width="120" height="24" rx="12" fill="rgba(244,114,48,0.16)"/>
+<text x="828" y="351.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">16.7× faster</text>
+<text x="32" y="397.5" font-size="13.5" fill="#191919">Build a string of 100 numbers</text>
+<rect x="262" y="378.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,378.0 h406.0 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-406.0 z" fill="#b0b0b0"/>
+<text x="680" y="385.5" font-size="10.5" fill="#666666">16.5 ms</text>
+<rect x="262" y="389.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,389.0 h63.4 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-63.4 z" fill="#257de0"/>
+<text x="680" y="396.5" font-size="10.5" fill="#666666">2.71 ms</text>
+<rect x="262" y="400.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,400.0 h112.9 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-112.9 z" fill="#f47230"/>
+<text x="680" y="407.5" font-size="10.5" font-weight="600" fill="#191919">4.70 ms</text>
+<rect x="768" y="381.0" width="120" height="24" rx="12" fill="rgba(244,114,48,0.16)"/>
+<text x="828" y="397.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">3.5× faster</text>
+<text x="32" y="440" font-size="11" font-weight="700" letter-spacing="1.2" fill="#666666">EVENTS, EXPORTS AND DATA</text>
+<line x1="32" y1="446" x2="888" y2="446" stroke="#e7e7e7"/>
+<text x="32" y="477.5" font-size="13.5" fill="#191919">Event, no arguments</text>
+<rect x="262" y="458.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,458.0 h406.0 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-406.0 z" fill="#b0b0b0"/>
+<text x="680" y="465.5" font-size="10.5" fill="#666666">7.27 ms</text>
+<rect x="262" y="469.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,469.0 h344.5 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-344.5 z" fill="#257de0"/>
+<text x="680" y="476.5" font-size="10.5" fill="#666666">6.18 ms</text>
+<rect x="262" y="480.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,480.0 h175.1 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-175.1 z" fill="#f47230"/>
+<text x="680" y="487.5" font-size="10.5" font-weight="600" fill="#191919">3.17 ms</text>
+<rect x="768" y="461.0" width="120" height="24" rx="12" fill="rgba(244,114,48,0.16)"/>
+<text x="828" y="477.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">2.3× faster</text>
+<text x="32" y="523.5" font-size="13.5" fill="#191919">Event with a table</text>
+<rect x="262" y="504.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,504.0 h406.0 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-406.0 z" fill="#b0b0b0"/>
+<text x="680" y="511.5" font-size="10.5" fill="#666666">10.1 ms</text>
+<rect x="262" y="515.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,515.0 h395.4 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-395.4 z" fill="#257de0"/>
+<text x="680" y="522.5" font-size="10.5" fill="#666666">9.80 ms</text>
+<rect x="262" y="526.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,526.0 h241.3 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-241.3 z" fill="#f47230"/>
+<text x="680" y="533.5" font-size="10.5" font-weight="600" fill="#191919">6.02 ms</text>
+<rect x="768" y="507.0" width="120" height="24" rx="12" fill="rgba(244,114,48,0.16)"/>
+<text x="828" y="523.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">1.7× faster</text>
+<text x="32" y="569.5" font-size="13.5" fill="#191919">Export call with a table</text>
+<rect x="262" y="550.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,550.0 h404.4 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-404.4 z" fill="#b0b0b0"/>
+<text x="680" y="557.5" font-size="10.5" fill="#666666">12.4 ms</text>
+<rect x="262" y="561.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,561.0 h406.0 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-406.0 z" fill="#257de0"/>
+<text x="680" y="568.5" font-size="10.5" fill="#666666">12.4 ms</text>
+<rect x="262" y="572.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,572.0 h210.1 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-210.1 z" fill="#f47230"/>
+<text x="680" y="579.5" font-size="10.5" font-weight="600" fill="#191919">6.48 ms</text>
+<rect x="768" y="553.0" width="120" height="24" rx="12" fill="rgba(244,114,48,0.16)"/>
+<text x="828" y="569.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">1.9× faster</text>
+<text x="32" y="615.5" font-size="13.5" fill="#191919">msgpack encode + decode</text>
+<rect x="262" y="596.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,596.0 h273.0 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-273.0 z" fill="#b0b0b0"/>
+<text x="680" y="603.5" font-size="10.5" fill="#666666">2.32 ms</text>
+<rect x="262" y="607.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,607.0 h406.0 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-406.0 z" fill="#257de0"/>
+<text x="680" y="614.5" font-size="10.5" fill="#666666">3.43 ms</text>
+<rect x="262" y="618.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,618.0 h129.3 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-129.3 z" fill="#f47230"/>
+<text x="680" y="625.5" font-size="10.5" font-weight="600" fill="#191919">1.12 ms</text>
+<rect x="768" y="599.0" width="120" height="24" rx="12" fill="rgba(244,114,48,0.16)"/>
+<text x="828" y="615.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">2.1× faster</text>
+<text x="32" y="661.5" font-size="13.5" fill="#191919">JSON encode + decode</text>
+<rect x="262" y="642.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,642.0 h406.0 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-406.0 z" fill="#b0b0b0"/>
+<text x="680" y="649.5" font-size="10.5" fill="#666666">2.35 ms</text>
+<rect x="262" y="653.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,653.0 h243.1 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-243.1 z" fill="#257de0"/>
+<text x="680" y="660.5" font-size="10.5" fill="#666666">1.42 ms</text>
+<rect x="262" y="664.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,664.0 h252.7 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-252.7 z" fill="#f47230"/>
+<text x="680" y="671.5" font-size="10.5" font-weight="600" fill="#191919">1.47 ms</text>
+<rect x="768" y="645.0" width="120" height="24" rx="12" fill="rgba(244,114,48,0.16)"/>
+<text x="828" y="661.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">1.6× faster</text>
+<text x="32" y="704" font-size="11" font-weight="700" letter-spacing="1.2" fill="#666666">RESOURCES</text>
+<line x1="32" y1="710" x2="888" y2="710" stroke="#e7e7e7"/>
+<text x="32" y="741.5" font-size="13.5" fill="#191919">Restart a resource</text>
+<rect x="262" y="722.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,722.0 h26.7 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-26.7 z" fill="#b0b0b0"/>
+<text x="680" y="729.5" font-size="10.5" fill="#666666">4.25 ms</text>
+<rect x="262" y="733.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,733.0 h406.0 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-406.0 z" fill="#257de0"/>
+<text x="680" y="740.5" font-size="10.5" fill="#666666">56.8 ms</text>
+<rect x="262" y="744.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,744.0 h21.6 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-21.6 z" fill="#f47230"/>
+<text x="680" y="751.5" font-size="10.5" font-weight="600" fill="#191919">3.55 ms</text>
+<rect x="768" y="725.0" width="120" height="24" rx="12" fill="rgba(244,114,48,0.16)"/>
+<text x="828" y="741.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">1.2× faster</text>
+<text x="32" y="784" font-size="11" font-weight="700" letter-spacing="1.2" fill="#666666">NATIVE CALLS</text>
+<line x1="32" y1="790" x2="888" y2="790" stroke="#e7e7e7"/>
+<text x="32" y="821.5" font-size="13.5" fill="#191919">Native call (GetGameTimer)</text>
+<rect x="262" y="802.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,802.0 h131.4 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-131.4 z" fill="#b0b0b0"/>
+<text x="680" y="809.5" font-size="10.5" fill="#666666">0.11 ms</text>
+<rect x="262" y="813.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,813.0 h231.7 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-231.7 z" fill="#257de0"/>
+<text x="680" y="820.5" font-size="10.5" fill="#666666">0.19 ms</text>
+<rect x="262" y="824.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,824.0 h406.0 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-406.0 z" fill="#f47230"/>
+<text x="680" y="831.5" font-size="10.5" font-weight="600" fill="#191919">0.33 ms</text>
+<rect x="768" y="805.0" width="120" height="24" rx="12" fill="rgba(120,120,120,0.16)"/>
+<text x="828" y="821.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">3.0× slower</text>
+<text x="32" y="867.5" font-size="13.5" fill="#191919">Native call (GetHashKey)</text>
+<rect x="262" y="848.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,848.0 h183.2 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-183.2 z" fill="#b0b0b0"/>
+<text x="680" y="855.5" font-size="10.5" fill="#666666">0.16 ms</text>
+<rect x="262" y="859.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,859.0 h386.5 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-386.5 z" fill="#257de0"/>
+<text x="680" y="866.5" font-size="10.5" fill="#666666">0.34 ms</text>
+<rect x="262" y="870.0" width="410" height="8" rx="4" fill="#efefef"/>
+<path d="M262.0,870.0 h406.0 a4.0,4.0 0 0 1 4.0,4.0 v0.0 a4.0,4.0 0 0 1 -4.0,4.0 h-406.0 z" fill="#f47230"/>
+<text x="680" y="877.5" font-size="10.5" font-weight="600" fill="#191919">0.36 ms</text>
+<rect x="768" y="851.0" width="120" height="24" rx="12" fill="rgba(120,120,120,0.16)"/>
+<text x="828" y="867.5" font-size="12.5" font-weight="600" text-anchor="middle" fill="#191919">2.2× slower</text>
+<text x="32" y="912" font-size="11.5" fill="#666666">Restarts: milliseconds per restart. Each bar is scaled to the slowest runtime of its row. Run them on your server: see benchmarks/ in the repository.</text>
+</svg>

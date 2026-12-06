@@ -47,6 +47,7 @@ jobs:
           cargo clippy --target wasm32-wasip1
           -p fivers -p fivers-sys
           -p example-hello -p example-notes -p example-announcer -p example-timers -p example-garage
+          -p bench-rust -p bench-start-rust
           -- -D warnings
 
       - name: Tests
@@ -63,3 +64,8 @@ jobs:
           for example in example-hello example-notes example-announcer example-timers example-garage; do
             ./target/debug/cargo-fivers build -p "$example" --out target/resources
           done
+
+      - name: Documentation examples
+        run: |
+          python=$(command -v python3 || command -v python)
+          "$python" -I tools/check-doc-examples.py

@@ -35,6 +35,9 @@ usage: native-gen [options]
   --out DIR     where to write server.rs (default: sdk/fivers/src/natives)
   --raw DIR     where to write the server.rs of the Lua names (default:
                 sdk/fivers/src/raw)
+  --reference DIR
+                also write the reference pages of the documentation site
+                into DIR (index.md and a page per namespace)
   --check       compare with the files instead of writing them
 ";
 
@@ -71,6 +74,7 @@ struct Options {
     json: Option<PathBuf>,
     out: PathBuf,
     raw: PathBuf,
+    reference: Option<PathBuf>,
     check: bool,
 }
 
@@ -82,6 +86,7 @@ fn parse_args(root: &Path) -> Result<Options, String> {
         json: None,
         out: root.join("sdk").join("fivers").join("src").join("natives"),
         raw: root.join("sdk").join("fivers").join("src").join("raw"),
+        reference: None,
         check: false,
     };
     let mut args = std::env::args_os().skip(1);
@@ -104,6 +109,7 @@ fn parse_args(root: &Path) -> Result<Options, String> {
             "--json" => options.json = Some(value()?),
             "--out" => options.out = value()?,
             "--raw" => options.raw = value()?,
+            "--reference" => options.reference = Some(value()?),
             "--check" => options.check = true,
             "-h" | "--help" => return Err(USAGE.to_string()),
             _ => return Err(format!("unknown argument {arg}\n\n{USAGE}")),
@@ -184,7 +190,7 @@ fn run() -> Result<(), String> {
     if doc.apiset != apiset {
         return Err(format!("the JSON is for the {} API set", doc.apiset));
     }
-    let files = [
+    let mut files = vec![
         (
             options.out.join(format!("{apiset}.rs")),
             gen::generate(&doc)?,
@@ -194,6 +200,14 @@ fn run() -> Result<(), String> {
             gen::generate_raw(&doc)?,
         ),
     ];
+    if let Some(dir) = &options.reference {
+        if !options.check {
+            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        }
+        for (name, page) in gen::reference(&doc)? {
+            files.push((dir.join(name), page));
+        }
+    }
     for (path, code) in &files {
         if options.check {
             let current = std::fs::read_to_string(path).unwrap_or_default();

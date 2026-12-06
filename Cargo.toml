@@ -13,6 +13,8 @@ members = [
     "examples/announcer",
     "examples/timers",
     "examples/garage",
+    "benchmarks/rust",
+    "benchmarks/start-rust",
 ]
 
 [workspace.package]

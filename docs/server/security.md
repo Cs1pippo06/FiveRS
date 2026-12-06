@@ -1,13 +1,13 @@
 # Security
 
-This page describes what the WebAssembly runtime of FiveRS protects against and what it does not. The [ABI reference](abi.md) has the exact behaviour of each import and limit.
+This page describes what the WebAssembly runtime of FiveRS protects against and what it does not. The [ABI reference](../reference/abi.md) has the exact behaviour of each import and limit.
 
 ## What the sandbox protects
 
 A Rust script runs as a WebAssembly module in Wasmtime. The runtime keeps the server process safe from the module's code:
 
 - **Memory.** The module only sees its own linear memory. Every span the module gives the runtime, whether arguments, strings, result records or buffers, is checked against the memory size before it is read or written. The runtime never hands the module a pointer into its own memory.
-- **Natives.** The module calls natives through the same invoker as Lua and JS. Strings are copies, out-parameters are invoker fields, and the runtime decides how a result is read from the native's type information, not the module. A native without type information can only return numbers to the module, unless `wasm_allowUntypedResults` is set for local debugging ([ABI, Result kinds](abi.md#result-kinds)).
+- **Natives.** The module calls natives through the same invoker as Lua and JS. Strings are copies, out-parameters are invoker fields, and the runtime decides how a result is read from the native's type information, not the module. A native without type information can only return numbers to the module, unless `wasm_allowUntypedResults` is set for local debugging ([ABI, Result kinds](../reference/abi.md#result-kinds)).
 - **Time.** Every call into the module has a deadline, `wasm_callTimeoutMs` (default 5000 ms). An infinite loop ends with an error instead of blocking the server thread. Calls nested through events stop at 16 levels.
 - **Space.** The linear memory is capped by `wasm_maxMemoryMb` (default 512) and table size by `wasm_maxTableElements` (default 100000); a module may define one memory and at most 8 tables.
 - **WASI.** The module gets the clock, the random source, and stdout and stderr, which go to the resource's console channel. It gets no files, directories, environment variables, arguments, sockets or processes.

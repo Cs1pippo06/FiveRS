@@ -1,0 +1,31 @@
+/* FiveRS colours: a rust orange on the Docusaurus classic theme. */
+
+:root {
+  --ifm-color-primary: #c24a20;
+  --ifm-color-primary-dark: #af431d;
+  --ifm-color-primary-darker: #a53f1b;
+  --ifm-color-primary-darkest: #883416;
+  --ifm-color-primary-light: #d65224;
+  --ifm-color-primary-lighter: #da5c30;
+  --ifm-color-primary-lightest: #df7550;
+  --ifm-code-font-size: 92%;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #ec7a52;
+  --ifm-color-primary-dark: #e9653a;
+  --ifm-color-primary-darker: #e85b2d;
+  --ifm-color-primary-darkest: #cb4518;
+  --ifm-color-primary-light: #ef8f6a;
+  --ifm-color-primary-lighter: #f09977;
+  --ifm-color-primary-lightest: #f4b69f;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+}
+
+/* Images for one theme, as on GitHub: name.svg#gh-light-mode-only and
+   name.svg#gh-dark-mode-only. */
+[data-theme='light'] img[src$='#gh-dark-mode-only'],
+[data-theme='dark'] img[src$='#gh-light-mode-only'] {
+  display: none;
+}

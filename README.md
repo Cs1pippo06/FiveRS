@@ -27,6 +27,15 @@ fn add(a: i64, b: i64) -> i64 {
 
 > **Version 0.9, preview.** The server runtime is complete on Windows. It works with the official FXServer build **38435**. Linux comes before 1.0. The client is planned after 1.0.
 
+## Performance
+
+![FiveRS performance: Lua, JS and Rust on the same server](benchmarks/results/0.9.0-windows-light.svg#gh-light-mode-only)
+![FiveRS performance: Lua, JS and Rust on the same server](benchmarks/results/0.9.0-windows-dark.svg#gh-dark-mode-only)
+
+The same operations, written in Lua, JS and Rust and timed in turns on the same server. Script logic runs up to **16 times faster** than in Lua, events, exports and serialization about **twice as fast**, and resources restart as fast as Lua ones. A single native call costs more than in Lua, about 0.2 ms more per 1,000 calls, because its arguments cross the sandbox.
+
+The resources, the full results and how to measure them on your own server are in [`benchmarks/`](benchmarks/README.md).
+
 ## How it works
 
 FiveRS has two parts:
@@ -41,7 +50,7 @@ FiveRS has two parts:
 3. Stop the server if it runs, and double-click `install.cmd`. It checks the FXServer build and the DLL, then adds the runtime to `components.json`.
 4. Start the server and type `wasm_stats` in its console. It prints `wasm_stats: runtimes=0 stores=0 modules=0` when the runtime is loaded.
 
-[Installing on a server](docs/server.md) has the installation by hand, the updates of FXServer, the convars and how to remove FiveRS.
+[Installation](docs/server/installation.md) has the installation by hand, the updates of FXServer and how to remove FiveRS; [Configuration](docs/server/configuration.md) has the convars and console commands.
 
 ## Write a script
 
@@ -57,7 +66,7 @@ cargo fivers build
 
 `cargo fivers build` writes the resource to `target/fivers/my_script/`: the module `script.wasm` and an `fxmanifest.lua`. Copy the folder into the server's `resources` and `ensure my_script`.
 
-[Writing scripts with the SDK](docs/sdk.md) is a tour of the SDK: events, exports, commands, function references, natives, async tasks, state bags, KVP and logging. The API reference is in the crate documentation: `cargo doc -p fivers --open`.
+[Your first script](docs/scripting/getting-started.md) goes on from here, and [From Lua to Rust](docs/from-lua.md) puts each Lua construct next to its Rust form. The API reference is in the crate documentation: `cargo doc -p fivers --open`.
 
 ## Examples
 
@@ -75,30 +84,19 @@ cargo fivers build
 
 The same scenarios run in Lua, JS and Rust on a real server, and their results are compared: natives, events, exports, commands, function references, state bags, convars, KVP and resource restarts. The results must match before a release. Errors reach the caller as script errors, as from Lua, and values pass between the three runtimes in msgpack, as Lua and JS pass them.
 
-What a script can do is also the same: see [Security](docs/security.md).
-
-## Performance
-
-The same operations, timed on the same server in turns, in nanoseconds per call (lower is better):
-
-| Operation | Lua | JS | Rust |
-|-----------|----:|---:|-----:|
-| Event with no arguments | 8 824 | 7 782 | 3 705 |
-| Event with a payload | 12 647 | 12 549 | 7 267 |
-| Export call | 15 992 | 14 324 | 7 904 |
-| msgpack encoding | 2 908 | 4 102 | 1 343 |
-| Native call (`GetHashKey`) | 200 | 414 | 432 |
-| Resource restart (µs) | 5 400 | 69 450 | 4 500 |
-
-Events, exports and data handling are about twice as fast as in Lua. A single native call costs more than in Lua, because every argument crosses the sandbox boundary. These numbers come from one Windows machine; they show the proportions, not what your server will measure.
+What a script can do is also the same: see [Security](docs/server/security.md).
 
 ## Documentation
 
-- [Installing on a server](docs/server.md)
-- [Writing scripts with the SDK](docs/sdk.md)
-- [Security](docs/security.md): what the sandbox protects and what it does not
-- [ABI reference](docs/abi.md): the interface between the runtime and a module, for those who write their own bindings
-- [Changelog](CHANGELOG.md)
+The documentation is in [`docs/`](docs/intro.md), and the site in `website/` builds it with search and versions.
+
+- Server: [installation](docs/server/installation.md), [configuration](docs/server/configuration.md), [troubleshooting](docs/server/troubleshooting.md), [security](docs/server/security.md)
+- Scripting: [your first script](docs/scripting/getting-started.md), [resources and fxmanifest](docs/scripting/resources.md), [events](docs/scripting/events.md), [exports](docs/scripting/exports.md), [natives](docs/scripting/natives.md), [async tasks](docs/scripting/async.md), [state bags](docs/scripting/state-bags.md) and more
+- [From Lua to Rust](docs/from-lua.md)
+- [Natives reference](docs/natives/index.md): every server native, by category, with its Rust signature
+- [Performance](docs/performance.md)
+- [ABI reference](docs/reference/abi.md): the interface between the runtime and a module, for those who write their own bindings
+- [FAQ](docs/reference/faq.md) and [changelog](CHANGELOG.md)
 
 ## License
 

@@ -1,0 +1,23 @@
+---
+title: Compatibility
+---
+
+# Compatibility
+
+## FiveRS and FXServer builds
+
+The runtime uses internal interfaces of FXServer, so each FiveRS release is built for one FXServer build and tested with it: the official Windows build of that number, from the [FXServer artifacts](https://runtime.fivem.net/artifacts/fivem/build_server_windows/master/).
+
+| FiveRS | FXServer build | Windows | Linux | Script ABI |
+|--------|----------------|---------|-------|------------|
+| 0.9.0 | 38435 | yes | not yet | 1.0 |
+
+With another FXServer build, the runtime may fail to load or crash the server. When a new FXServer build becomes the recommended one, a FiveRS release for it follows.
+
+## Scripts and runtimes
+
+A script built with the SDK targets a version of the script ABI, the interface between scripts and the runtime. A runtime runs every script of the same major ABI version whose minor version is not newer than its own ([versioning](abi.md#versioning)). A runtime update therefore does not require building scripts again, as long as the major version stays the same.
+
+## Rust
+
+The SDK needs Rust 1.85 or newer, with the `wasm32-wasip1` target. Scripts compile on Windows, Linux and macOS: the module is the same on every platform, and a module built on one runs on a server of any platform FiveRS supports.

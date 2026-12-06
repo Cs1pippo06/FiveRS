@@ -1,0 +1,16 @@
+# The Rust resource that the benchmarks restart.
+
+[package]
+name = "bench-start-rust"
+version = "0.0.0"
+description = "FiveRS benchmarks: the Rust resource that is restarted"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+fivers.workspace = true

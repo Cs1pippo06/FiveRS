@@ -18,7 +18,7 @@ From the repository root, build an example into a server's resources folder:
 cargo fivers build -p example-hello --out <server-data>/resources
 ```
 
-The resource is named after the package (`example-hello`, `example-notes`, `example-announcer`, `example-timers`, `example-garage`). Then add `ensure example-hello` to `server.cfg`. [`docs/sdk.md`](../docs/sdk.md) describes the SDK and the build command.
+The resource is named after the package (`example-hello`, `example-notes`, `example-announcer`, `example-timers`, `example-garage`). Then add `ensure example-hello` to `server.cfg`. [The documentation](../docs/intro.md) describes the SDK and [`cargo fivers`](../docs/reference/cargo-fivers.md).
 
 Some features need configuration in `server.cfg`:
 
