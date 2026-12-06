@@ -98,6 +98,8 @@ The documentation is at **[cs1pippo06.github.io/FiveRS](https://cs1pippo06.githu
 - [ABI reference](docs/reference/abi.md): the interface between the runtime and a module, for those who write their own bindings
 - [FAQ](docs/reference/faq.md) and [changelog](CHANGELOG.md)
 
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as [SECURITY.md](SECURITY.md) describes.
+
 ## License
 
 The SDK, the tools and the examples in this repository are licensed under either of [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at your option. The runtime binary is distributed separately, with its own terms.
