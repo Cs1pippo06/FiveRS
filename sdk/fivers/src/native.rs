@@ -11,7 +11,9 @@
 //! let name = call.invoke(0x6ccd2564, ResultKind::String)?.string();
 //! ```
 
+use std::fmt;
 use std::marker::PhantomData;
+use std::mem::MaybeUninit;
 
 use fivers_sys::{ArgRecord, ResultRecord};
 use serde::de::DeserializeOwned;
@@ -38,7 +40,9 @@ pub enum ResultKind {
 /// Arguments of one native call. Strings and byte arrays are borrowed until
 /// the call, so they stay valid while the host copies them.
 pub struct NativeCall<'a> {
-    args: [ArgRecord; fivers_sys::MAX_ARGS],
+    // Only the first `len` records are initialized: a call does not clear
+    // the slots it does not use.
+    args: [MaybeUninit<ArgRecord>; fivers_sys::MAX_ARGS],
     len: usize,
     outs: usize,
     overflow: bool,
@@ -55,7 +59,7 @@ impl<'a> NativeCall<'a> {
     /// An empty argument list.
     pub fn new() -> Self {
         NativeCall {
-            args: [ArgRecord::default(); fivers_sys::MAX_ARGS],
+            args: [MaybeUninit::uninit(); fivers_sys::MAX_ARGS],
             len: 0,
             outs: 0,
             overflow: false,
@@ -77,7 +81,7 @@ impl<'a> NativeCall<'a> {
         if self.len == fivers_sys::MAX_ARGS {
             self.overflow = true;
         } else {
-            self.args[self.len] = ArgRecord { tag, len, value };
+            self.args[self.len] = MaybeUninit::new(ArgRecord { tag, len, value });
             self.len += 1;
         }
 
@@ -157,7 +161,9 @@ impl<'a> NativeCall<'a> {
 
     /// The argument records pushed so far.
     pub fn records(&self) -> &[ArgRecord] {
-        &self.args[..self.len]
+        // SAFETY: the first `len` records were written by `push`, and
+        // `MaybeUninit<ArgRecord>` has the layout of `ArgRecord`.
+        unsafe { std::slice::from_raw_parts(self.args.as_ptr().cast::<ArgRecord>(), self.len) }
     }
 
     /// Calls the native `hash`. The results hold the primary result first,
@@ -176,14 +182,15 @@ impl<'a> NativeCall<'a> {
         }
 
         let mut results = Results {
-            records: [ResultRecord::default(); fivers_sys::MAX_OUT_PARAMS + 1],
+            records: [MaybeUninit::uninit(); fivers_sys::MAX_OUT_PARAMS + 1],
             count: self.outs + usize::from(kind != ResultKind::Void),
             data: None,
         };
 
-        // SAFETY: the records and the borrowed strings live until the call
-        // returns; the result array has room for MAX_OUT_PARAMS + 1 records,
-        // more than the host writes.
+        // SAFETY: the first `len` argument records are initialized, and they
+        // and the borrowed strings live until the call returns; the result
+        // array has room for MAX_OUT_PARAMS + 1 records, more than the host
+        // writes. On success the host has written exactly `count` records.
         let status = unsafe {
             fivers_sys::invoke(
                 hash,
@@ -199,7 +206,7 @@ impl<'a> NativeCall<'a> {
         }
 
         if matches!(kind, ResultKind::String | ResultKind::Object) {
-            let len = results.records[0].len;
+            let len = results.record(0).len;
 
             if len != fivers_sys::NULL_STRING {
                 results.data = Some(read_return_buffer(len as usize));
@@ -211,25 +218,46 @@ impl<'a> NativeCall<'a> {
 }
 
 /// Results of a native call.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Results {
-    records: [ResultRecord; fivers_sys::MAX_OUT_PARAMS + 1],
+    // Only the first `count` records are initialized.
+    records: [MaybeUninit<ResultRecord>; fivers_sys::MAX_OUT_PARAMS + 1],
     count: usize,
     data: Option<Vec<u8>>,
+}
+
+impl fmt::Debug for Results {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let records: Vec<&ResultRecord> = (0..self.count).map(|i| self.record(i)).collect();
+        f.debug_struct("Results")
+            .field("records", &records)
+            .field("data", &self.data)
+            .finish()
+    }
 }
 
 impl Results {
     /// Results made of the given records, for tests and custom invokers.
     pub fn from_records(records: &[ResultRecord], data: Option<Vec<u8>>) -> Self {
-        let mut all = [ResultRecord::default(); fivers_sys::MAX_OUT_PARAMS + 1];
+        let mut all = [MaybeUninit::uninit(); fivers_sys::MAX_OUT_PARAMS + 1];
         let count = records.len().min(all.len());
-        all[..count].copy_from_slice(&records[..count]);
+
+        for (slot, record) in all.iter_mut().zip(&records[..count]) {
+            *slot = MaybeUninit::new(*record);
+        }
 
         Results {
             records: all,
             count,
             data,
         }
+    }
+
+    fn record(&self, index: usize) -> &ResultRecord {
+        assert!(index < self.count, "native result {index} does not exist");
+        // SAFETY: the first `count` records are initialized, by the host or
+        // by `from_records`.
+        unsafe { self.records[index].assume_init_ref() }
     }
 
     /// Number of result records.
@@ -243,8 +271,7 @@ impl Results {
     }
 
     fn payload(&self, index: usize) -> &[u8; 16] {
-        assert!(index < self.count, "native result {index} does not exist");
-        &self.records[index].payload
+        &self.record(index).payload
     }
 
     /// The `i32` in record `index`.

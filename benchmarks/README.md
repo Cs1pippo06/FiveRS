@@ -2,8 +2,8 @@
 
 The same operations, written in Lua, JS and Rust, timed on the same server. Every number here can be measured again on your own server with these resources.
 
-![Speed compared with Lua](results/0.9.0-windows-light.svg#gh-light-mode-only)
-![Speed compared with Lua](results/0.9.0-windows-dark.svg#gh-dark-mode-only)
+![Speed compared with Lua](results/0.9.1-windows-light.svg#gh-light-mode-only)
+![Speed compared with Lua](results/0.9.1-windows-dark.svg#gh-dark-mode-only)
 
 ## What is measured
 
@@ -25,28 +25,28 @@ Each operation runs in batches that grow until they take at least 250 ms togethe
 
 ## Results
 
-FiveRS 0.9.0 on the official FXServer build 38435, Windows. The median of three runs, each on a freshly started server ([results/0.9.0-windows.json](results/0.9.0-windows.json)).
+FiveRS 0.9.1 on the official FXServer build 38435, Windows. The median of three runs, each on a freshly started server ([results/0.9.1-windows.json](results/0.9.1-windows.json)).
 
 | Operation | Lua | JS | Rust | Rust compared with Lua |
 |---|---:|---:|---:|---|
-| Native call (GetGameTimer) | 0.11 ms | 0.19 ms | **0.33 ms** | 3.0× slower |
-| Native call (GetHashKey) | 0.16 ms | 0.34 ms | **0.36 ms** | 2.2× slower |
-| Event, no arguments | 7.27 ms | 6.18 ms | **3.17 ms** | 2.3× faster |
-| Event with a table | 10.1 ms | 9.80 ms | **6.02 ms** | 1.7× faster |
-| Export call with a table | 12.4 ms | 12.4 ms | **6.48 ms** | 1.9× faster |
-| msgpack encode + decode | 2.32 ms | 3.43 ms | **1.12 ms** | 2.1× faster |
-| JSON encode + decode | 2.35 ms | 1.42 ms | **1.47 ms** | 1.6× faster |
-| Sort 1000 numbers | 194 ms | 156 ms | **13.2 ms** | 14.8× faster |
-| Nearest of 500 points | 23.1 ms | 0.87 ms | **1.38 ms** | 16.7× faster |
-| Build a string of 100 numbers | 16.5 ms | 2.71 ms | **4.70 ms** | 3.5× faster |
-| Restart a resource (per restart) | 4.25 ms | 56.8 ms | **3.55 ms** | 1.2× faster |
+| Native call (GetGameTimer) | 0.11 ms | 0.18 ms | **0.10 ms** | 1.1× faster |
+| Native call (GetHashKey) | 0.16 ms | 0.34 ms | **0.10 ms** | 1.7× faster |
+| Event, no arguments | 7.32 ms | 6.18 ms | **2.73 ms** | 2.7× faster |
+| Event with a table | 10.2 ms | 9.58 ms | **5.53 ms** | 1.8× faster |
+| Export call with a table | 12.1 ms | 12.4 ms | **6.53 ms** | 1.9× faster |
+| msgpack encode + decode | 2.34 ms | 3.49 ms | **1.10 ms** | 2.1× faster |
+| JSON encode + decode | 2.38 ms | 1.41 ms | **1.35 ms** | 1.8× faster |
+| Sort 1000 numbers | 195 ms | 155 ms | **11.9 ms** | 16.4× faster |
+| Nearest of 500 points | 23.2 ms | 0.85 ms | **1.35 ms** | 17.2× faster |
+| Build a string of 100 numbers | 16.2 ms | 2.67 ms | **4.46 ms** | 3.6× faster |
+| Restart a resource (per restart) | 4.05 ms | 57.5 ms | **3.20 ms** | 1.3× faster |
 
 ## Reading the results
 
-- **Script logic is where Rust gains most.** Sorting, searching and building data run 3 to 17 times faster than in Lua. JS, with its JIT compiler, is close to Rust or ahead of it on the simplest loops.
+- **Script logic is where Rust gains most.** Sorting, searching and building data run 3.6 to 17 times faster than in Lua. JS, with its JIT compiler, is close to Rust or ahead of it on the simplest loops.
 - **Events, exports and serialization are about twice as fast.** Rust encodes its arguments with typed `serde` code, without walking a dynamic table.
-- **A single native call costs more.** Every call crosses the sandbox and checks its arguments: about 0.2 ms more than Lua per 1,000 calls. A script that calls a native in a loop many thousand times per tick feels it; one that does work between its calls gains more than it pays.
-- **Restarts are as fast as Lua.** The compiled module is cached in memory, so starting a resource again does not compile it again. JS starts a new engine each time.
+- **Native calls are as fast as Lua or faster.** Each call crosses the sandbox and its arguments are checked, yet it costs about 0.10 ms per 1,000 calls, against 0.11 ms (`GetGameTimer`) and 0.16 ms (`GetHashKey`) in Lua. Before 0.9.1 they cost about three times more: see [0.9.0](results/0.9.0-windows.json).
+- **Restarts are faster than Lua.** The compiled module is cached in memory, so starting a resource again does not compile it again. JS starts a new engine each time.
 
 Absolute times depend on the machine: compare the runtimes with each other, on the same server.
 

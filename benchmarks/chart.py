@@ -60,7 +60,7 @@ SECTIONS = [
 TILES = [
     ('nearest', 'faster script logic', 'nearest of 500 points'),
     ('event_empty', 'faster events', 'TriggerEvent, no arguments'),
-    ('export_echo', 'faster exports', 'export call with a table'),
+    ('native_hash', 'faster native calls', 'GetHashKey'),
 ]
 
 

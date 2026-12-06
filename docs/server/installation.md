@@ -12,6 +12,7 @@ The runtime uses internal interfaces of FXServer, which can change from one buil
 
 | FiveRS | FXServer build | Platform |
 |--------|----------------|----------|
+| 0.9.1 | 38435 | Windows |
 | 0.9.0 | 38435 | Windows |
 
 Use the FXServer build that the release names. With another build, the runtime may fail to load or crash the server; the installer refuses it.

@@ -14,13 +14,13 @@ Yes. They call each other through exports, events, function references and state
 
 ## How fast is it?
 
-It depends on what the script does. On the same server, timed in turns ([Performance](../performance.md)):
+Faster than Lua in every test, on the same server, timed in turns ([Performance](../performance.md)):
 
-- logic and data, such as sorting, searching and distance checks, run about **16 times faster** than in Lua;
-- events, exports, msgpack and JSON run about **twice as fast** as in Lua;
-- a single native call costs **more** than in Lua, about 2 to 3 times, because its arguments cross the sandbox.
+- logic and data, such as sorting, searching and distance checks, run up to **17 times faster** than in Lua;
+- events, exports, msgpack and JSON run about **twice as fast**;
+- native calls cost about the same as in Lua or less: `GetHashKey` is **1.7 times faster**.
 
-A script that does real work between native calls gains the most. A script that only forwards one native call per event gains little.
+The more work a script does between its calls to the server, the more it gains.
 
 ## Is it safe to run Rust resources from others?
 

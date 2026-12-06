@@ -10,6 +10,7 @@ The runtime uses internal interfaces of FXServer, so each FiveRS release is buil
 
 | FiveRS | FXServer build | Windows | Linux | Script ABI |
 |--------|----------------|---------|-------|------------|
+| 0.9.1 | 38435 | yes | not yet | 1.0 |
 | 0.9.0 | 38435 | yes | not yet | 1.0 |
 
 With another FXServer build, the runtime may fail to load or crash the server. When a new FXServer build becomes the recommended one, a FiveRS release for it follows.
