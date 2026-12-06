@@ -5,7 +5,7 @@ Thank you for helping. This repository holds the open parts of FiveRS: the SDK (
 ## Where to start
 
 - **A bug:** open an [issue](https://github.com/Cs1pippo06/FiveRS/issues) with the FiveRS version, the FXServer build, the smallest resource that shows the bug and the server console output. Remove license keys and passwords first.
-- **A question:** ask on the Discord server or in an issue.
+- **A question:** ask on the [Discord server](https://discord.gg/nQubfkTcus) or in an issue.
 - **A change:** for anything larger than a fix, open an issue first, so we agree on the approach before you write it.
 - **The documentation:** the pages are in `docs/`; a fix there is as welcome as one in the code.
 

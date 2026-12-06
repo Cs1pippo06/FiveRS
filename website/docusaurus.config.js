@@ -49,7 +49,7 @@ const config = {
           // `next` is the documentation of the work not released yet.
           lastVersion: 'current',
           versions: {
-            current: {label: '0.9', badge: false},
+            current: {label: '0.10', badge: false},
           },
         },
         blog: {
@@ -106,6 +106,7 @@ const config = {
           {to: '/releases', position: 'left', label: 'Releases'},
           {type: 'docsVersionDropdown', position: 'right'},
           {type: 'search', position: 'right'},
+          {href: 'https://discord.gg/nQubfkTcus', label: 'Discord', position: 'right'},
           {href: repo, label: 'GitHub', position: 'right'},
         ],
       },
@@ -132,6 +133,7 @@ const config = {
             title: 'Project',
             items: [
               {label: 'GitHub', href: repo},
+              {label: 'Discord', href: 'https://discord.gg/nQubfkTcus'},
               {label: 'Releases', to: '/releases'},
               {label: 'Security', to: '/docs/server/security'},
             ],

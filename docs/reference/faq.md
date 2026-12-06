@@ -51,3 +51,7 @@ No. It adds a language next to Lua, JS and C#. Use it where its types, speed and
 ## Is FiveRS part of FiveM?
 
 No. FiveRS is an independent project, not affiliated with or endorsed by Cfx.re or Rockstar Games.
+
+## Where do I ask for help?
+
+On the [Discord server](https://discord.gg/nQubfkTcus), or in an [issue](https://github.com/Cs1pippo06/FiveRS/issues) on GitHub for a bug. Report security problems privately, as [SECURITY.md](https://github.com/Cs1pippo06/FiveRS/blob/main/SECURITY.md) describes.
