@@ -25,14 +25,14 @@ fn add(a: i64, b: i64) -> i64 {
 }
 ```
 
-> **Version 0.9.1, preview.** The server runtime is complete on Windows. It works with the official FXServer build **38435**. Linux comes before 1.0. The client is planned after 1.0.
+> **Version 0.9.2, preview.** The server runtime is complete on Windows. It works with the official FXServer build **38435**. Linux comes before 1.0. The client is planned after 1.0.
 
 ## Performance
 
-![FiveRS performance: Lua, JS and Rust on the same server](benchmarks/results/0.9.1-windows-light.svg#gh-light-mode-only)
-![FiveRS performance: Lua, JS and Rust on the same server](benchmarks/results/0.9.1-windows-dark.svg#gh-dark-mode-only)
+![FiveRS performance: Lua, JS and Rust on the same server](benchmarks/results/0.9.2-windows-light.svg#gh-light-mode-only)
+![FiveRS performance: Lua, JS and Rust on the same server](benchmarks/results/0.9.2-windows-dark.svg#gh-dark-mode-only)
 
-The same operations, written in Lua, JS and Rust and timed in turns on the same server. Rust is faster than Lua in every test: script logic up to **17 times faster**, events, exports and serialization about **twice as fast**, native calls up to **1.7 times faster**, and resources restart faster too.
+The same operations, written in Lua, JS and Rust and timed in turns on the same server. Rust is the fastest of the three in every test. Against Lua: script logic up to **32 times faster**, events, exports and serialization **2 to 4 times faster**, native calls up to **1.8 times faster**, restarts **1.5 times faster**. Against JS it is level on building a string and ahead everywhere else, up to 13 times.
 
 The resources, the full results and how to measure them on your own server are in [`benchmarks/`](benchmarks/README.md).
 
@@ -46,7 +46,7 @@ FiveRS has two parts:
 ## Install the runtime on a server
 
 1. Download the official Windows server build **38435** from the [FXServer artifacts](https://runtime.fivem.net/artifacts/fivem/build_server_windows/master/).
-2. Download `fivers-0.9.1-windows.zip` from the release and unpack it into the server folder, next to `FXServer.exe`.
+2. Download `fivers-0.9.2-windows.zip` from the release and unpack it into the server folder, next to `FXServer.exe`.
 3. Stop the server if it runs, and double-click `install.cmd`. It checks the FXServer build and the DLL, then adds the runtime to `components.json`.
 4. Start the server and type `wasm_stats` in its console. It prints `wasm_stats: runtimes=0 stores=0 modules=0` when the runtime is loaded.
 

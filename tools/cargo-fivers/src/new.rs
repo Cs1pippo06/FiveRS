@@ -31,7 +31,7 @@ crate-type = ["cdylib"]
 {fivers}
 
 [profile.release]
-opt-level = "s"
+opt-level = 3
 lto = true
 panic = "abort"
 # Keeps the name section, so backtraces show function names.
@@ -53,6 +53,16 @@ fn main() {
 fn hello(who: String) {
     println!("hello {who}");
 }
+"#;
+
+/// Build settings Cargo.toml cannot hold: the flags of the WebAssembly
+/// build, which Cargo reads from `.cargo/config.toml`.
+const CARGO_CONFIG: &str = r#"# Flags of the WebAssembly build of this script.
+[target.wasm32-wasip1]
+# LLVM unrolls more of the small loops that make no calls. The runtime checks
+# the deadline of the call once per loop iteration, so a hot loop with fewer
+# iterations runs faster; the module grows by about 3%.
+rustflags = ["-C", "llvm-args=-unroll-partial-threshold=160"]
 "#;
 
 const GITIGNORE: &str = "/target\n";
@@ -86,7 +96,9 @@ pub fn run(options: &Options) -> Result<(), String> {
         let file = path.join(file);
         fs::write(&file, text).map_err(|e| format!("{}: {e}", file.display()))
     };
-    fs::create_dir_all(path.join("src")).map_err(|e| format!("{}: {e}", path.display()))?;
+    for dir in ["src", ".cargo"] {
+        fs::create_dir_all(path.join(dir)).map_err(|e| format!("{}: {e}", path.display()))?;
+    }
     write(
         "Cargo.toml",
         &CARGO_TOML
@@ -94,6 +106,7 @@ pub fn run(options: &Options) -> Result<(), String> {
             .replace("{fivers}", &fivers),
     )?;
     write("src/lib.rs", &LIB_RS.replace("{name}", &name))?;
+    write(".cargo/config.toml", CARGO_CONFIG)?;
     write(".gitignore", GITIGNORE)?;
     println!(
         "Created the script {name} in {}: build it with `cargo fivers build`",
@@ -184,6 +197,11 @@ mod tests {
         assert!(lib.contains("#[fivers::event(\"my-script:hello\")]"));
         assert!(lib.contains("println!(\"{resource} started\");"));
         assert!(lib.contains("println!(\"hello {who}\");"));
+        assert!(cargo.contains("opt-level = 3\n"));
+        assert_eq!(
+            fs::read_to_string(dir.join(".cargo/config.toml")).unwrap(),
+            CARGO_CONFIG
+        );
         assert_eq!(
             fs::read_to_string(dir.join(".gitignore")).unwrap(),
             GITIGNORE

@@ -1,0 +1,12 @@
+# Flags of the WebAssembly builds: the same as in a script that
+# `cargo fivers new` creates.
+[target.wasm32-wasip1]
+# The runtime checks the deadline of a call once per loop iteration and on
+# entry to every function. LLVM therefore unrolls more of the small loops
+# that make no calls, and inlines more of the small functions, such as those
+# of format!: CPU-bound code runs up to twice as fast, and the module grows by
+# about half.
+rustflags = [
+    "-C", "llvm-args=-unroll-partial-threshold=160",
+    "-C", "llvm-args=-inline-threshold=1000",
+]

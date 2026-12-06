@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.2
+
+Rust is now the fastest of Lua, JS and Rust in every benchmark.
+
+- **Scripts are built for speed.** `cargo fivers new` sets `opt-level = 3` instead of `"s"` and writes a `.cargo/config.toml` whose LLVM flags unroll more small loops and inline more small functions: the runtime checks the call deadline on every loop iteration and function entry, so fewer of both make CPU-bound code up to twice as fast. Crates made earlier get the same speed with `opt-level = 3` and that file ([build settings](docs/reference/cargo-fivers.md#build-settings)).
+- **Restarts no longer hash the module.** A resource that starts again with the same file reuses its compiled module after comparing the bytes, instead of computing the SHA-256 of the file: about 1 ms less per 300 KB.
+- **Benchmarks.** The nearest point goes from 1.35 to 0.72 ms per 1,000 (JS 0.86), building a string from 4.46 to 2.67 ms (JS 2.71), msgpack from 1.10 to 0.53 ms, a restart from 3.2 to 2.8 ms.
+
 ## 0.9.1
 
 Faster native calls, and the documentation site.

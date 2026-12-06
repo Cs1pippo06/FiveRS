@@ -6,35 +6,36 @@ title: Performance
 
 The same operations, written in Lua, JS and Rust, timed in turns on the same server.
 
-![FiveRS performance: Lua, JS and Rust on the same server](../benchmarks/results/0.9.1-windows-light.svg#gh-light-mode-only)
-![FiveRS performance: Lua, JS and Rust on the same server](../benchmarks/results/0.9.1-windows-dark.svg#gh-dark-mode-only)
+![FiveRS performance: Lua, JS and Rust on the same server](../benchmarks/results/0.9.2-windows-light.svg#gh-light-mode-only)
+![FiveRS performance: Lua, JS and Rust on the same server](../benchmarks/results/0.9.2-windows-dark.svg#gh-dark-mode-only)
 
 ## Results
 
-FiveRS 0.9.1 on the official FXServer build 38435, Windows: the median of three runs, each on a freshly started server. Milliseconds per 1,000 operations, the unit of `resmon`, and per restart for restarts; lower is better.
+FiveRS 0.9.2 on the official FXServer build 38435, Windows: the median of three runs, each on a freshly started server. Milliseconds per 1,000 operations, the unit of `resmon`, and per restart for restarts; lower is better.
 
 | Operation | Lua | JS | Rust | Rust compared with Lua |
 |---|---:|---:|---:|---|
-| Native call (GetGameTimer) | 0.11 ms | 0.18 ms | **0.10 ms** | 1.1× faster |
-| Native call (GetHashKey) | 0.16 ms | 0.34 ms | **0.10 ms** | 1.7× faster |
-| Event, no arguments | 7.32 ms | 6.18 ms | **2.73 ms** | 2.7× faster |
-| Event with a table | 10.2 ms | 9.58 ms | **5.53 ms** | 1.8× faster |
-| Export call with a table | 12.1 ms | 12.4 ms | **6.53 ms** | 1.9× faster |
-| msgpack encode + decode | 2.34 ms | 3.49 ms | **1.10 ms** | 2.1× faster |
-| JSON encode + decode | 2.38 ms | 1.41 ms | **1.35 ms** | 1.8× faster |
-| Sort 1000 numbers | 195 ms | 155 ms | **11.9 ms** | 16.4× faster |
-| Nearest of 500 points | 23.2 ms | 0.85 ms | **1.35 ms** | 17.2× faster |
-| Build a string of 100 numbers | 16.2 ms | 2.67 ms | **4.46 ms** | 3.6× faster |
-| Restart a resource (per restart) | 4.05 ms | 57.5 ms | **3.20 ms** | 1.3× faster |
+| Native call (GetGameTimer) | 0.11 ms | 0.18 ms | **0.09 ms** | 1.2× faster |
+| Native call (GetHashKey) | 0.17 ms | 0.33 ms | **0.09 ms** | 1.8× faster |
+| Event, no arguments | 7.05 ms | 6.05 ms | **2.41 ms** | 2.9× faster |
+| Event with a table | 9.84 ms | 9.77 ms | **4.60 ms** | 2.1× faster |
+| Export call with a table | 12.0 ms | 11.9 ms | **5.00 ms** | 2.4× faster |
+| msgpack encode + decode | 2.27 ms | 3.30 ms | **0.53 ms** | 4.3× faster |
+| JSON encode + decode | 2.30 ms | 1.40 ms | **0.92 ms** | 2.5× faster |
+| Sort 1000 numbers | 190 ms | 152 ms | **11.4 ms** | 16.6× faster |
+| Nearest of 500 points | 23.0 ms | 0.86 ms | **0.72 ms** | 31.8× faster |
+| Build a string of 100 numbers | 16.0 ms | 2.71 ms | **2.67 ms** | 6.0× faster |
+| Restart a resource (per restart) | 4.10 ms | 56.7 ms | **2.75 ms** | 1.5× faster |
 
 ## What the numbers mean
 
-- **Script logic is where Rust gains most.** Sorting, searching and building data run 3.6 to 17 times faster than in Lua. JS, with its JIT compiler, is close to Rust or ahead of it on the simplest loops.
-- **Events, exports and serialization are about twice as fast.** Rust encodes its arguments with typed `serde` code, without walking a dynamic table.
-- **Native calls are as fast as Lua or faster.** Each call crosses the sandbox and its arguments are checked, yet it costs about 0.10 ms per 1,000 calls, against 0.11 ms (`GetGameTimer`) and 0.16 ms (`GetHashKey`) in Lua. Before 0.9.1 they cost about three times more.
-- **Restarts are faster than Lua.** The compiled module is cached in memory, so starting a resource again does not compile it again. JS starts a new engine each time.
+- **Script logic is where Rust gains most.** Sorting, searching and building data run 6 to 32 times faster than in Lua. JS, with its JIT compiler, comes closest: Rust is level with it on building a string, 1.2 times faster on the nearest point and 13 times faster on sorting.
+- **Events, exports and serialization are 2 to 4 times faster.** Rust encodes its arguments with typed `serde` code, without walking a dynamic table.
+- **Native calls are faster than in Lua.** Each call crosses the sandbox and its arguments are checked, yet it costs about 0.09 ms per 1,000 calls, against 0.11 ms (`GetGameTimer`) and 0.17 ms (`GetHashKey`) in Lua. Before 0.9.1 they cost about three times more.
+- **Restarts are 1.5 times faster than Lua.** The compiled module is kept in memory, and a resource that starts again with the same file reuses it: neither compiling nor hashing the file. JS starts a new engine each time.
+- **The build settings count.** Scripts are built with `opt-level = 3` and the LLVM flags of the `.cargo/config.toml` that `cargo fivers new` writes ([cargo fivers](reference/cargo-fivers.md#build-settings)). With `opt-level = "s"`, the setting of scripts made before 0.9.2, CPU-bound code runs up to twice as slow.
 
-In practice: the more work a script does, the more it gains, and nothing it does is slower than in Lua.
+In practice: nothing a script does is slower than in Lua or JS, and the more work it does, the more it gains.
 
 ## How it is measured
 

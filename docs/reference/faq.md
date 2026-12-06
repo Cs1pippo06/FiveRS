@@ -14,11 +14,12 @@ Yes. They call each other through exports, events, function references and state
 
 ## How fast is it?
 
-Faster than Lua in every test, on the same server, timed in turns ([Performance](../performance.md)):
+The fastest of Lua, JS and Rust in every test, on the same server, timed in turns ([Performance](../performance.md)):
 
-- logic and data, such as sorting, searching and distance checks, run up to **17 times faster** than in Lua;
-- events, exports, msgpack and JSON run about **twice as fast**;
-- native calls cost about the same as in Lua or less: `GetHashKey` is **1.7 times faster**.
+- logic and data, such as sorting, searching and distance checks, run up to **32 times faster** than in Lua;
+- events, exports, msgpack and JSON run **2 to 4 times faster** than in Lua;
+- native calls cost less than in Lua: `GetHashKey` is **1.8 times faster**;
+- against JS, Rust is level on building a string and ahead everywhere else.
 
 The more work a script does between its calls to the server, the more it gains.
 

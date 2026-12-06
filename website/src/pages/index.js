@@ -4,8 +4,8 @@ import Layout from '@theme/Layout';
 import CodeBlock from '@theme/CodeBlock';
 import Heading from '@theme/Heading';
 
-import PerformanceLight from '@site/../benchmarks/results/0.9.1-windows-light.svg';
-import PerformanceDark from '@site/../benchmarks/results/0.9.1-windows-dark.svg';
+import PerformanceLight from '@site/../benchmarks/results/0.9.2-windows-light.svg';
+import PerformanceDark from '@site/../benchmarks/results/0.9.2-windows-dark.svg';
 
 import styles from './index.module.css';
 
@@ -41,7 +41,7 @@ const features = [
   },
   {
     title: 'Faster scripts',
-    text: 'Faster than Lua in every test: script logic up to 17 times, events, exports and serialization about twice, native calls up to 1.7 times.',
+    text: 'The fastest of Lua, JS and Rust in every test: script logic up to 32 times faster than Lua, events, exports and serialization 2 to 4 times.',
     link: {to: '/docs/performance', label: 'See the benchmarks'},
   },
 ];

@@ -18,7 +18,7 @@ It is a Cargo subcommand, so `cargo fivers <command>` and `cargo-fivers <command
 cargo fivers new <path> [--name NAME] [--sdk-path DIR]
 ```
 
-Creates a script crate in the directory `<path>`, which must not exist or be empty: `Cargo.toml`, `src/lib.rs` and `.gitignore`. See [Your first script](../scripting/getting-started.md) for what they hold.
+Creates a script crate in the directory `<path>`, which must not exist or be empty: `Cargo.toml`, `src/lib.rs`, `.cargo/config.toml` and `.gitignore`. See [Your first script](../scripting/getting-started.md) for what they hold.
 
 | Option | Meaning |
 |---|---|
@@ -52,3 +52,29 @@ resource = "city-shop"
 ```
 
 The package's `version` and `description` go into the generated manifest.
+
+## Build settings
+
+A crate that `cargo fivers new` makes is built for speed. Its `Cargo.toml` has:
+
+```toml
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"
+strip = "debuginfo"
+```
+
+and its `.cargo/config.toml` the flags of the WebAssembly build:
+
+```toml
+[target.wasm32-wasip1]
+rustflags = [
+    "-C", "llvm-args=-unroll-partial-threshold=160",
+    "-C", "llvm-args=-inline-threshold=1000",
+]
+```
+
+The runtime checks the deadline of a call (`wasm_callTimeoutMs`, see [Configuration](../server/configuration.md)) once per loop iteration and on entry to every function. The two flags make LLVM unroll more of the small loops that make no calls and inline more of the small functions, such as those of `format!`, so that code checks less often. CPU-bound code runs up to twice as fast; the module grows by about half, which costs nothing on restarts.
+
+Crates made before 0.9.2 have `opt-level = "s"` and no `.cargo/config.toml`. To give one the same speed, set `opt-level = 3` and copy the file above into its folder. Flags in the `RUSTFLAGS` environment variable replace those of `.cargo/config.toml`, as always with Cargo.

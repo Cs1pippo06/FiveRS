@@ -31,13 +31,15 @@ cd my_script
 
 ```text
 my_script/
+├── .cargo/
+│   └── config.toml
 ├── Cargo.toml
 ├── .gitignore
 └── src/
     └── lib.rs
 ```
 
-`Cargo.toml` depends on `fivers` and builds a `cdylib`, the kind of library that becomes a WebAssembly module. Its release profile is made for scripts: small code, link-time optimization, and `panic = "abort"`, with function names kept so that backtraces stay readable.
+`Cargo.toml` depends on `fivers` and builds a `cdylib`, the kind of library that becomes a WebAssembly module. Its release profile is made for scripts: optimized for speed, with link-time optimization and `panic = "abort"`, and with function names kept so that backtraces stay readable. `.cargo/config.toml` adds the compiler flags that make scripts faster in the runtime ([build settings](../reference/cargo-fivers.md#build-settings)).
 
 ```toml
 [package]
@@ -53,7 +55,7 @@ crate-type = ["cdylib"]
 fivers = { git = "https://github.com/Cs1pippo06/FiveRS" }
 
 [profile.release]
-opt-level = "s"
+opt-level = 3
 lto = true
 panic = "abort"
 strip = "debuginfo"
