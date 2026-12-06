@@ -37,11 +37,11 @@ FiveRS has two parts:
 ## Install the runtime on a server
 
 1. Download the official Windows server build **38435** from the [FXServer artifacts](https://runtime.fivem.net/artifacts/fivem/build_server_windows/master/).
-2. Download `citizen-scripting-wasm.dll` from the release and put it next to `FXServer.exe`.
-3. Add `"citizen:scripting:wasm"` to `components.json`, in the same folder, after `"citizen:scripting:lua"`.
+2. Download `fivers-0.9.0-windows.zip` from the release and unpack it into the server folder, next to `FXServer.exe`.
+3. Stop the server if it runs, and double-click `install.cmd`. It checks the FXServer build and the DLL, then adds the runtime to `components.json`.
 4. Start the server and type `wasm_stats` in its console. It prints `wasm_stats: runtimes=0 stores=0 modules=0` when the runtime is loaded.
 
-[Installing on a server](docs/server.md) has the details: updating FXServer, the convars, and checking a resource.
+[Installing on a server](docs/server.md) has the installation by hand, the updates of FXServer, the convars and how to remove FiveRS.
 
 ## Write a script
 

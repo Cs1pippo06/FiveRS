@@ -12,6 +12,7 @@ The first release: the server runtime on Windows, for FXServer build 38435.
   - state bags, convars, KVP and resource files;
   - msgpack values compatible with Lua, JS and C#, through `serde`.
 - **Tools.** `cargo fivers new` creates a script and `cargo fivers build` builds it into a resource.
+- **Installer.** `install.cmd` checks the FXServer build and the DLL, and adds the runtime to `components.json`; `-Uninstall` removes it.
 - **Examples.** Five resources, each used from Lua.
 
 Not yet: Linux servers (before 1.0) and the client (after 1.0).

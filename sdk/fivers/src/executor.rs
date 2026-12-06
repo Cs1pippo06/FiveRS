@@ -301,6 +301,20 @@ pub fn now() -> i64 {
     now
 }
 
+/// Game time read now, not the time cached for this call into the script.
+/// A wait starts from it, as `Wait` in Lua starts from the moment it is
+/// called: a call that has run for a while must not end its waits early.
+fn current_time() -> i64 {
+    match read_clock() {
+        Some(now) => {
+            LAST_NOW.with(|last| last.set(now));
+            NOW.with(|cell| cell.set(Some(now)));
+            now
+        }
+        None => now(),
+    }
+}
+
 #[cfg(target_arch = "wasm32")]
 fn read_clock() -> Option<i64> {
     use crate::native::{NativeCall, ResultKind};
@@ -574,7 +588,7 @@ impl Future for Wait {
                     fired: Cell::new(false),
                     waker: RefCell::new(Some(cx.waker().clone())),
                 });
-                let deadline = now().saturating_add(i64::from(self.ms));
+                let deadline = current_time().saturating_add(i64::from(self.ms));
 
                 EXECUTOR.with(|executor| {
                     let mut executor = executor.borrow_mut();

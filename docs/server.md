@@ -12,10 +12,26 @@ The runtime uses internal interfaces of FXServer, which can change from one buil
 
 Use the FXServer build that the release names. With another build, the runtime may fail to load or crash the server.
 
-## Installing
+## Installing with the installer
 
 1. Download the official Windows server build from the [FXServer artifacts](https://runtime.fivem.net/artifacts/fivem/build_server_windows/master/) and unpack it, as for any server.
-2. Download `citizen-scripting-wasm.dll` from the FiveRS release. Check it against `SHA256SUMS` from the same release:
+2. Download `fivers-<version>-windows.zip` from the FiveRS release and unpack it into the server folder, next to `FXServer.exe`.
+3. Stop the server if it runs, and double-click `install.cmd`.
+
+The installer ([`install/install.ps1`](../install/install.ps1)):
+
+- refuses a server of another FXServer build than the release's (`-Force` overrides it), and a server that is running;
+- checks `citizen-scripting-wasm.dll` against `SHA256SUMS`;
+- adds `"citizen:scripting:wasm"` to `components.json`, after keeping the original as `components.json.bak`.
+
+Run it again at any time: it changes nothing when FiveRS is installed already. From a command line, `install.cmd -Server <folder>` installs into another folder, and `install.cmd -Uninstall` removes FiveRS: the entry in `components.json` and the DLL.
+
+Then check the installation as in step 5 below.
+
+## Installing by hand
+
+1. Download the official Windows server build from the [FXServer artifacts](https://runtime.fivem.net/artifacts/fivem/build_server_windows/master/) and unpack it, as for any server.
+2. Download the FiveRS release and take `citizen-scripting-wasm.dll` from it. Check it against `SHA256SUMS` from the same release:
 
    ```powershell
    Get-FileHash citizen-scripting-wasm.dll
@@ -40,7 +56,11 @@ Use the FXServer build that the release names. With another build, the runtime m
 
 ## Updating FXServer
 
-An FXServer update replaces `components.json`, which removes the FiveRS entry, and may need another FiveRS release. Before updating, check that a FiveRS release names the new build. Then put that release's DLL in the server folder and add the entry again.
+An FXServer update replaces `components.json`, which removes the FiveRS entry, and may need another FiveRS release. Before updating, check that a FiveRS release names the new build. Then run that release's installer, or put its DLL in the server folder and add the entry again.
+
+## Removing FiveRS
+
+Run `install.cmd -Uninstall`, or by hand: remove `"citizen:scripting:wasm"` from `components.json` and delete `citizen-scripting-wasm.dll`. Resources with `.wasm` scripts no longer start; the rest of the server is unchanged.
 
 ## Running a Rust resource
 
