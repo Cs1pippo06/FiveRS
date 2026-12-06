@@ -32,3 +32,20 @@
   margin: 0 auto 3rem;
   text-align: left;
 }
+
+.performance {
+  max-width: 960px;
+  margin: 0 auto 4rem;
+  text-align: center;
+}
+
+.chart {
+  width: 100%;
+  height: auto;
+  margin: 1rem 0;
+}
+
+[data-theme='dark'] .chartLight,
+[data-theme='light'] .chartDark {
+  display: none;
+}

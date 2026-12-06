@@ -4,6 +4,9 @@ import Layout from '@theme/Layout';
 import CodeBlock from '@theme/CodeBlock';
 import Heading from '@theme/Heading';
 
+import PerformanceLight from '@site/../benchmarks/results/0.9.0-windows-light.svg';
+import PerformanceDark from '@site/../benchmarks/results/0.9.0-windows-dark.svg';
+
 import styles from './index.module.css';
 
 const example = `use fivers::natives::server as natives;
@@ -79,6 +82,17 @@ export default function Home() {
         <div className={clsx('container', styles.code)}>
           <CodeBlock language="rust">{example}</CodeBlock>
         </div>
+        <section className={clsx('container', styles.performance)}>
+          <Heading as="h2">Performance</Heading>
+          <p>
+            The same operations, written in Lua, JS and Rust and timed in turns on the same server.
+          </p>
+          <PerformanceLight className={clsx(styles.chart, styles.chartLight)} role="img" />
+          <PerformanceDark className={clsx(styles.chart, styles.chartDark)} role="img" />
+          <p>
+            <Link to="/docs/performance">The full results, what they mean and how to measure them →</Link>
+          </p>
+        </section>
       </main>
     </Layout>
   );
