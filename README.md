@@ -88,7 +88,7 @@ What a script can do is also the same: see [Security](docs/server/security.md).
 
 ## Documentation
 
-The documentation is in [`docs/`](docs/intro.md), and the site in `website/` builds it with search and versions.
+The documentation is at **[cs1pippo06.github.io/FiveRS](https://cs1pippo06.github.io/FiveRS/)**, with search and versions. Its pages are in [`docs/`](docs/intro.md) and the site in `website/`.
 
 - Server: [installation](docs/server/installation.md), [configuration](docs/server/configuration.md), [troubleshooting](docs/server/troubleshooting.md), [security](docs/server/security.md)
 - Scripting: [your first script](docs/scripting/getting-started.md), [resources and fxmanifest](docs/scripting/resources.md), [events](docs/scripting/events.md), [exports](docs/scripting/exports.md), [natives](docs/scripting/natives.md), [async tasks](docs/scripting/async.md), [state bags](docs/scripting/state-bags.md) and more
