@@ -1,0 +1,22 @@
+# Rust
+target/
+**/*.rs.bk
+
+# Build output
+*.wasm
+*.cwasm
+
+# Server configs may contain sv_licenseKey. Never commit them.
+*.cfg
+.env
+
+# Editor / OS
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# A checkout of citizenfx/fivem, for tools/native-gen
+/external/

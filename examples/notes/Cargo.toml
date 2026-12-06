@@ -1,0 +1,16 @@
+[package]
+name = "example-notes"
+version = "0.1.0"
+description = "FiveRS example: exports, KVP storage, resource files and errors"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+fivers.workspace = true
+serde.workspace = true
+serde_json.workspace = true

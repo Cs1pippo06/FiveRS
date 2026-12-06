@@ -1,0 +1,16 @@
+[package]
+name = "cargo-fivers"
+description = "Cargo subcommand for FiveRS scripts: creates a script crate and builds it into a resource folder."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "cargo-fivers"
+path = "src/main.rs"
+
+[dependencies]
+serde_json.workspace = true

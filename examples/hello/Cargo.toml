@@ -1,0 +1,15 @@
+[package]
+name = "example-hello"
+version = "0.1.0"
+description = "FiveRS example: commands, convars and resource events"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+fivers.workspace = true
+serde.workspace = true

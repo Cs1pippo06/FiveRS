@@ -1,0 +1,12 @@
+[package]
+name = "fivers-sys"
+description = "Raw bindings to the FiveRS host ABI (docs/abi.md): imports, records and constants."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[lib]
+path = "src/lib.rs"

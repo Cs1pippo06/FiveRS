@@ -1,0 +1,47 @@
+# Cargo workspace of the FiveRS SDK, its tools and the examples.
+
+[workspace]
+resolver = "2"
+members = [
+    "sdk/fivers-sys",
+    "sdk/fivers",
+    "sdk/fivers-macros",
+    "tools/native-gen",
+    "tools/cargo-fivers",
+    "examples/hello",
+    "examples/notes",
+    "examples/announcer",
+    "examples/timers",
+    "examples/garage",
+]
+
+[workspace.package]
+version = "0.9.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+publish = false
+repository = "https://github.com/Cs1pippo06/FiveRS"
+
+[workspace.dependencies]
+fivers-sys = { path = "sdk/fivers-sys" }
+fivers = { path = "sdk/fivers" }
+fivers-macros = { path = "sdk/fivers-macros" }
+serde = { version = "1", features = ["derive"] }
+serde_bytes = "0.11"
+serde_json = "1"
+rmp-serde = "1.3"
+rmpv = { version = "1.3", features = ["with-serde"] }
+proc-macro2 = "1"
+quote = "1"
+log = { version = "0.4", features = ["std"] }
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+syn = { version = "2", features = ["full"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
+debug = false
+# Keeps the name section, so backtraces show function names.
+strip = "debuginfo"

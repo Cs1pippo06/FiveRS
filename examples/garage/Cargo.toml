@@ -1,0 +1,15 @@
+[package]
+name = "example-garage"
+version = "0.1.0"
+description = "FiveRS example: vehicles, typed handles and state bags (OneSync)"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+fivers.workspace = true
+serde.workspace = true

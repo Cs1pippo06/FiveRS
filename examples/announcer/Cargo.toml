@@ -1,0 +1,16 @@
+[package]
+name = "example-announcer"
+version = "0.1.0"
+description = "FiveRS example: events, net events, cancellation and callbacks"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+fivers.workspace = true
+serde.workspace = true
+serde_json.workspace = true
