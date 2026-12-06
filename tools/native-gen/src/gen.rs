@@ -39,12 +39,6 @@ pub struct Native {
     pub arguments: Vec<Argument>,
     #[serde(default)]
     pub returns: Option<Type>,
-    #[serde(default)]
-    pub summary: String,
-    #[serde(default)]
-    pub params: Vec<ParamDoc>,
-    #[serde(default)]
-    pub returns_doc: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -66,12 +60,6 @@ pub struct Type {
     pub native_type: String,
     #[serde(default)]
     pub sub_type: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct ParamDoc {
-    pub name: String,
-    pub text: String,
 }
 
 /// Rust keywords, strict and reserved, that cannot be names.
@@ -381,34 +369,6 @@ fn slots(native: &Native) -> Result<Vec<Slot>, String> {
         .collect()
 }
 
-/// Writes documentation lines, with the code blocks of the native docs
-/// marked as text so rustdoc does not take them for Rust.
-fn doc_lines(out: &mut String, indent: &str, text: &str) {
-    let mut fenced = false;
-    for line in text.lines() {
-        // Tabs are 4 spaces, as rustdoc renders them anyway.
-        let line = line.trim_end().replace('\t', "    ");
-        let line = line.as_str();
-        let trimmed = line.trim_start();
-        if trimmed.starts_with("```") {
-            let lead = &line[..line.len() - trimmed.len()];
-            if fenced {
-                let _ = writeln!(out, "{indent}/// {lead}```");
-            } else {
-                let _ = writeln!(out, "{indent}/// {lead}```text");
-            }
-            fenced = !fenced;
-        } else if line.is_empty() {
-            let _ = writeln!(out, "{indent}///");
-        } else {
-            let _ = writeln!(out, "{indent}/// {line}");
-        }
-    }
-    if fenced {
-        let _ = writeln!(out, "{indent}/// ```");
-    }
-}
-
 /// One generated native.
 struct Wrapper {
     rust: String,
@@ -535,66 +495,18 @@ fn wrapper(native: &Native) -> Result<Wrapper, String> {
     let mut code = String::new();
     let w = &mut code;
 
-    // The panicking function, with the documentation.
-    if !native.summary.trim().is_empty() {
-        doc_lines(w, "", native.summary.trim());
-        let _ = writeln!(w, "///");
-    }
-    // The length of a byte buffer is not a parameter: the wrapper gives it.
-    let lengths: Vec<&str> = native
-        .arguments
-        .iter()
-        .zip(&slots)
-        .filter(|(_, slot)| matches!(slot, Slot::Length))
-        .map(|(arg, _)| arg.arg_name.as_str())
-        .collect();
-    let documented: Vec<_> = native
-        .params
-        .iter()
-        .filter(|p| !p.text.trim().is_empty() && !lengths.contains(&p.name.as_str()))
-        .collect();
-    if !documented.is_empty() {
-        let _ = writeln!(w, "/// # Parameters\n///");
-        let renamed: BTreeMap<&str, String> = native
-            .arguments
-            .iter()
-            .zip(&slots)
-            .filter_map(|(arg, slot)| match slot {
-                Slot::In { name, .. } | Slot::InOut { name, .. } => {
-                    Some((arg.arg_name.as_str(), name.clone()))
-                }
-                Slot::Out { .. } | Slot::Length => None,
-            })
-            .collect();
-        for p in documented {
-            let label = match renamed.get(p.name.as_str()) {
-                Some(name) => format!("`{name}`"),
-                // An out-param: its value is in the result.
-                None => format!("`{}` (out)", param_name(&p.name)),
-            };
-            let mut lines = p.text.trim().lines();
-            let first = lines
-                .next()
-                .unwrap_or_default()
-                .trim_end()
-                .replace('\t', "    ");
-            let _ = writeln!(w, "/// - {label}: {first}");
-            for line in lines {
-                let line = line.trim().replace('\t', "    ");
-                if line.is_empty() {
-                    let _ = writeln!(w, "///");
-                } else {
-                    let _ = writeln!(w, "///   {line}");
-                }
-            }
-        }
-        let _ = writeln!(w, "///");
-    }
-    if !native.returns_doc.trim().is_empty() {
-        let _ = writeln!(w, "/// # Returns\n///");
-        doc_lines(w, "", native.returns_doc.trim());
-        let _ = writeln!(w, "///");
-    }
+    // The panicking function, with the documentation: the Lua name and a
+    // link to the official page of the native, whose descriptions are not
+    // copied here.
+    let digits = native
+        .hash
+        .trim_start_matches("0x")
+        .trim_start_matches("0X")
+        .to_ascii_uppercase();
+    let _ = writeln!(
+        w,
+        "/// `{pascal}` in Lua: see its [documentation](https://docs.fivem.net/natives/?_0x{digits}).\n///"
+    );
     let _ = writeln!(
         w,
         "/// Native `{}` (`0x{hash:X}`). Panics if the native fails, as Lua\n\
@@ -703,12 +615,9 @@ pub fn generate(doc: &Document) -> Result<String, String> {
          //! Each native has a function that panics if the native fails, as Lua\n\
          //! raises an error, and a `try_` function that returns the error. The\n\
          //! parameters and results are those of the Lua functions; the Lua name\n\
-         //! of each function is a search alias of the documentation.\n\
+         //! of each function is a search alias of the documentation, and each\n\
+         //! function links to the official documentation of its native.\n\
          \n\
-         // The descriptions come from the native documentation, which is not\n\
-         // written for rustdoc.\n\
-         #![allow(rustdoc::all)]\n\
-         #![allow(clippy::doc_lazy_continuation, clippy::doc_overindented_list_items)]\n\
          #![allow(clippy::too_many_arguments, clippy::needless_borrow)]\n\
          \n\
          #[allow(unused_imports)]\n\
@@ -1053,8 +962,8 @@ mod tests {
 
         assert!(code.contains("pub fn register_command(command_name: impl StrArg, handler: impl FuncArg, restricted: bool) {"));
         assert!(code.contains("    let command_name = command_name.to_str_arg();\n    let handler = handler.to_ref_string();\n    NativeCall::new()\n        .str_opt(command_name.as_deref())\n        .str(&handler)\n        .bool(restricted)\n        .invoke(0x5FA79B0F, ResultKind::Void)?;\n    Ok(())"));
-        assert!(code.contains("/// ```text\n/// function f();\n/// ```\n"));
-        assert!(code.contains("/// - `command_name`: The name.\n"));
+        assert!(code.contains("/// `RegisterCommand` in Lua: see its [documentation](https://docs.fivem.net/natives/?_0x5FA79B0F).\n"));
+        assert!(!code.contains("Registers a command"));
         assert!(code.contains("#[doc(alias = \"RegisterCommand\")]"));
 
         assert!(code.contains("pub fn get_entities_in_radius<T: DeserializeOwned>(x: f32, models: &(impl Serialize + ?Sized), model: impl HashArg) -> T {"));
@@ -1103,7 +1012,6 @@ mod tests {
         // The length goes with the buffer, from its size.
         assert!(code.contains("pub fn set_state_bag_value(bag_name: impl StrArg, key_name: impl StrArg, value_data: impl AsRef<[u8]>, replicated: bool) {"));
         assert!(code.contains("    let value_data = value_data.as_ref();\n    NativeCall::new()\n        .str_opt(bag_name.as_deref())\n        .str_opt(key_name.as_deref())\n        .bytes(value_data)\n        .int(value_data.len() as i64)\n        .bool(replicated)\n"));
-        assert!(code.contains("/// - `value_data`: The value.\n"));
         assert!(!code.contains("value_length"));
         // An int after a string that is not its length stays.
         assert!(code.contains("pub fn get_resource_by_find_index(name: impl StrArg, find_index: i32) -> Option<String> {"));
@@ -1164,13 +1072,6 @@ mod tests {
             {"name":"BAR","hash":"0x2","aliases":["_FOO"],"arguments":[]}]}"#,
         );
         assert!(generate_raw(&doc).unwrap_err().contains("Foo"));
-    }
-
-    #[test]
-    fn unclosed_fence_is_closed() {
-        let mut out = String::new();
-        doc_lines(&mut out, "", "a\n```\nb");
-        assert_eq!(out, "/// a\n/// ```text\n/// b\n/// ```\n");
     }
 
     #[test]
