@@ -20,7 +20,7 @@ oxmysql runs in the JS runtime of the server, through the `mysql2` driver: every
 
 You need a server with FiveRS 0.10 or later ([installation](https://cs1pippo06.github.io/FiveRS/docs/server/installation)).
 
-1. Download `fivers-oxmysql-0.1.0.zip` from the [FiveRS releases](https://github.com/Cs1pippo06/FiveRS/releases) and put its `oxmysql` folder in `resources`, in place of the original.
+1. Download `fivers-oxmysql-0.1.1.zip` from the [FiveRS releases](https://github.com/Cs1pippo06/FiveRS/releases) and put its `oxmysql` folder in `resources`, in place of the original.
 2. Allow the connection to your database in `server.cfg`. FiveRS scripts connect only to the addresses listed here:
 
    ```cfg
@@ -106,4 +106,4 @@ The module is `target/wasm32-wasip1/release/oxmysql.wasm`: copy it into [`resour
 
 This folder is licensed under the [GNU Lesser General Public License, version 3 or later](LICENSE), as oxmysql is. The rest of the FiveRS repository has its own licenses. The table of MySQL error names comes from mysql2, under the MIT license: see [THIRD-PARTY.md](THIRD-PARTY.md).
 
-FiveRS oxmysql is not affiliated with the authors of oxmysql. It reproduces the behaviour of oxmysql 2.14.4 so that resources written for it run unchanged.
+FiveRS oxmysql is written by Cs1pippo06, and is not affiliated with the authors of oxmysql. It reproduces the behaviour of oxmysql 2.14.4 so that resources written for it run unchanged.

@@ -3,8 +3,9 @@ game 'common'
 lua54 'yes'
 
 name 'oxmysql'
+author 'Cs1pippo06'
 description 'MySQL and MariaDB for FXServer, written in Rust with FiveRS: a drop-in replacement of oxmysql'
-version '0.1.0'
+version '0.1.1'
 
 server_script 'oxmysql.wasm'
 
