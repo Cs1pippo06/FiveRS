@@ -83,7 +83,7 @@ Without them the game does not run the module: `fivers_client_script` tells the 
 
 ## Lua and JS next to the module
 
-A resource can hold a Rust module and Lua or JS scripts. Each language runs in its own runtime, and they talk through exports, events and state bags, even inside one resource:
+A resource can hold a Rust module and Lua or JS scripts. Each language runs in its own runtime, and they talk through exports, events and state bags, even inside one resource ([Lua, JS and NUI](lua-js-nui.md) shows each way):
 
 ```lua
 fx_version 'cerulean'

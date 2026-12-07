@@ -125,7 +125,7 @@ What a script can do is also the same: see [Security](docs/server/security.md).
 The documentation is at **[cs1pippo06.github.io/FiveRS](https://cs1pippo06.github.io/FiveRS/)**, with search and versions. Its pages are in [`docs/`](docs/intro.md) and the site in `website/`.
 
 - Server: [installation](docs/server/installation.md), [configuration](docs/server/configuration.md), [troubleshooting](docs/server/troubleshooting.md), [security](docs/server/security.md)
-- Scripting: [your first script](docs/scripting/getting-started.md), [resources and fxmanifest](docs/scripting/resources.md), [events](docs/scripting/events.md), [exports](docs/scripting/exports.md), [natives](docs/scripting/natives.md), [async tasks](docs/scripting/async.md), [state bags](docs/scripting/state-bags.md), [TCP and local time](docs/scripting/network-and-time.md) and more
+- Scripting: [your first script](docs/scripting/getting-started.md), [resources and fxmanifest](docs/scripting/resources.md), [Lua, JS and NUI](docs/scripting/lua-js-nui.md), [events](docs/scripting/events.md), [exports](docs/scripting/exports.md), [natives](docs/scripting/natives.md), [async tasks](docs/scripting/async.md), [state bags](docs/scripting/state-bags.md), [TCP and local time](docs/scripting/network-and-time.md) and more
 - [Client scripts](docs/client/bridge.md), a preview: how the client bridge runs Rust in the game
 - [From Lua to Rust](docs/from-lua.md)
 - [Natives reference](docs/natives/index.md): every server native, by category, with its Rust signature

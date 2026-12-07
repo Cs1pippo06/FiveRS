@@ -85,11 +85,13 @@ Checked in FiveM:
 - **Natives** of the game, through `fivers::natives::client`, or `NativeCall` with the hash: integers, floats, strings, vectors, out-parameters, natives with no result.
 - **Events**: `#[fivers::net_event]` with events from the server and their arguments (a `Vector3` included), and `events::trigger_server_event` to the server.
 - **Commands**, typed in the F8 console: the command handler is a function reference that the game calls.
+- **Lua client scripts**: local events both ways, exports both ways, and Rust functions passed to Lua, which Rust keeps while Lua holds them.
+- **NUI**: messages to the page, focus, and NUI callbacks with their reply. See [Lua, JS and NUI](../scripting/lua-js-nui.md#nui).
 - **Async**: `spawn` and `wait`, on the ticks of the game.
 - **Time**: `fivers::now()` is the game timer, `std::time::Instant` is real time.
 - `fivers::is_server()` returns `false`, for code shared by both sides.
 
-The rest of the SDK goes through the same imports, but was not checked on the client yet: exports between client scripts, local events, `fivers::time`.
+The rest of the SDK goes through the same imports, but was not checked on the client yet: `fivers::time`, and JS client scripts, which use the same events and exports as Lua.
 
 The server natives of `fivers::natives::server` do not exist on the client: calling one does nothing and returns zero.
 
@@ -180,6 +182,5 @@ The benchmark resources are [`benchmarks/client-rust`](https://github.com/Cs1pip
 
 ## Not yet
 
-- NUI: messages to the page, focus and NUI callbacks, for interfaces made with React or any web framework.
 - RedM: the bridge should work in its JS runtime too, but it was not tested there.
 - One resource with client and server modules built by `cargo fivers build`.

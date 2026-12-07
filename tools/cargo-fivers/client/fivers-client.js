@@ -537,7 +537,26 @@
     // Guest functions passed to other runtimes: refs of the JS scheduler,
     // which unpacks the arguments and packs the result. The bridge packs and
     // unpacks them again with its codec, which keeps vectors and refs.
-    const guestRefs = new Map();
+    //
+    // The JS runtime counts the holders of each ref and forgets the function
+    // when none is left, without telling the module. The module is told
+    // instead when V8 collects the function, which only the JS runtime held:
+    // it adds a reference when the ref is made and removes it then, as a Lua
+    // script removes its reference when its funcref is collected.
+    const guestRefRelease = typeof FinalizationRegistry === 'function'
+        ? new FinalizationRegistry((idx) => {
+            if (exports && exports.fivers_remove_ref) {
+                callGuest(`release reference ${idx}`, () => exports.fivers_remove_ref(idx));
+            }
+        })
+        : null;
+
+    function holdGuestRef(idx, fn) {
+        // Without FinalizationRegistry the module keeps the function for good.
+        if (guestRefRelease && exports.fivers_duplicate_ref && exports.fivers_duplicate_ref(idx) === idx) {
+            guestRefRelease.register(fn, idx);
+        }
+    }
 
     function callGuestRef(idx, args) {
         const call = callGuest(`call reference ${idx}`, () => withSpans(
@@ -713,11 +732,13 @@
         },
         canonicalize_ref(idx) {
             try {
-                let ref = guestRefs.get(idx);
-                if (ref === undefined) {
-                    ref = Citizen.makeRefFunction((...args) => callGuestRef(idx, args));
-                    guestRefs.set(idx, ref);
-                }
+                // A new JS ref each time, as JS scripts make one each time
+                // they pass a function: the JS runtime counts who holds it
+                // and drops it when the last holder lets go. The module keeps
+                // its function while the JS ref lives.
+                const fn = (...args) => callGuestRef(idx, args);
+                const ref = Citizen.makeRefFunction(fn);
+                holdGuestRef(idx, fn);
                 return setReturnText(ref);
             } catch (e) {
                 return setError(ERR_REF, `canonicalize_ref: ${e && e.message ? e.message : e}`);

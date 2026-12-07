@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Client bridge**: a Rust function passed to a Lua or JS client script, such as an export that Lua calls, failed with `Invalid ref call attempt`: the bridge did not tell the module that the JS runtime still held it, and reused refs that the runtime had deleted. The module now keeps the function while the JS runtime holds it, and lets it go when V8 collects it. Checked in FiveM with exports both ways and 1000 callbacks given to Lua and collected.
+- Documentation: [Lua, JS and NUI](docs/scripting/lua-js-nui.md), a configuration in Lua read by a Rust script, and NUI from a client script, checked in FiveM.
+
 ## 0.11.0
 
 Every client native, generated and typed, and client scripts that beat Lua on an interaction loop.

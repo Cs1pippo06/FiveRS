@@ -24,6 +24,7 @@ const sidebars = {
       items: [
         'scripting/getting-started',
         'scripting/resources',
+        'scripting/lua-js-nui',
         'scripting/handlers',
         'scripting/events',
         'scripting/exports',
