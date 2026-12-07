@@ -4,9 +4,11 @@ title: Your first script
 
 # Your first script
 
+This page goes from nothing to a Rust script running on a server. New to Rust? [The Rust Book](https://doc.rust-lang.org/book/) teaches the language; the first chapters are enough to write scripts.
+
 ## What you need
 
-- **Rust**, from [rustup.rs](https://rustup.rs), with the WebAssembly target:
+- **Rust**, from [rustup.rs](https://rustup.rs). On Windows, rustup also needs the C++ build tools of Visual Studio, which `cargo install` uses to build `cargo fivers`: when rustup asks, let it install them, or install the "Desktop development with C++" workload of [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/). Then add the WebAssembly target:
 
   ```sh
   rustup target add wasm32-wasip1
@@ -133,6 +135,21 @@ TriggerEvent('my_script:hello', 'world')
 ## Change it
 
 Edit `src/lib.rs`, build again and restart the resource: `restart my_script`. The runtime compiles the new module when the resource starts; a restart with an unchanged module reuses the compiled one.
+
+## Update
+
+A new FiveRS release brings a new `cargo fivers` and a new SDK. Update both:
+
+```sh
+cargo install --git https://github.com/Cs1pippo06/FiveRS cargo-fivers --force
+cargo update -p fivers
+```
+
+`Cargo.lock` keeps the version of the SDK that the first build fetched, so a script keeps building with it until `cargo update -p fivers` moves it to the latest one. Build again and restart the resource. The [changelog](https://github.com/Cs1pippo06/FiveRS/blob/main/CHANGELOG.md) says what changed, and [Compatibility](../reference/compatibility.md) which runtime each version needs.
+
+## A client script
+
+The same steps make a script that runs on each player's game: `cargo fivers new my_script --client`. See [Client scripts](../client/bridge.md).
 
 ## Next
 
