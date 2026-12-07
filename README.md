@@ -77,7 +77,29 @@ cargo fivers build
 
 `cargo fivers build` writes the resource to `target/fivers/my_script/`: the module `script.wasm` and an `fxmanifest.lua`. Copy the folder into the server's `resources` and `ensure my_script`.
 
+For a client script, `cargo fivers new my_script --client` makes a crate that `cargo fivers build` turns into a client resource.
+
 [Your first script](docs/scripting/getting-started.md) goes on from here, and [From Lua to Rust](docs/from-lua.md) puts each Lua construct next to its Rust form. The API reference is in the crate documentation: `cargo doc -p fivers --open`.
+
+## Natives
+
+Every native that a Lua script has is a Rust function, generated from the same official declarations as the Lua, JS and C# wrappers:
+
+- **385 server natives** in `fivers::natives::server`, and **7,087 client natives** in `fivers::natives::client`, with the `client` feature of the crate.
+- **Lua names, in snake_case**: `GetEntityCoords` is `get_entity_coords`, and searching the API documentation for the Lua name finds it. `fivers::raw` has the same functions under their Lua names, for code ported from Lua.
+- **Typed**: strings, hashes, vectors and entity handles are Rust types, and a native that writes through pointers returns the values it writes in a tuple, after its result.
+- **Errors as in Lua**: each native panics when it fails, as Lua raises an error, and its `try_` form returns a `Result` instead.
+- **Linked to the official documentation**: each function links to its page on docs.fivem.net.
+
+```rust
+use fivers::natives::client as natives;
+
+let ped = natives::player_ped_id();
+let coords = natives::get_entity_coords(ped, true);
+let (found, ground) = natives::get_ground_z_for_3d_coord(coords.x, coords.y, coords.z, false);
+```
+
+On the client, some natives give their value without calling the game, with the same result: `GetHashKey`, the game timer and the other values that stand still within a frame, and math natives such as `GetDistanceBetweenCoords`. [Natives](docs/scripting/natives.md) has the details, and the [natives reference](docs/natives/index.md) lists every server native by category.
 
 ## Examples
 
