@@ -49,7 +49,7 @@ const config = {
           // `next` is the documentation of the work not released yet.
           lastVersion: 'current',
           versions: {
-            current: {label: '0.10', badge: false},
+            current: {label: '0.11', badge: false},
           },
         },
         blog: {

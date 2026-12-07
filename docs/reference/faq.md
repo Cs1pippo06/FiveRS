@@ -16,8 +16,8 @@ Yes. They call each other through exports, events, function references and state
 
 The fastest of Lua, JS and Rust in every test, on the same server, timed in turns ([Performance](../performance.md)):
 
-- logic and data, such as sorting, searching and distance checks, run up to **33 times faster** than in Lua;
-- events, exports, msgpack and JSON run **2 to 4.5 times faster** than in Lua;
+- logic and data, such as sorting, searching and distance checks, run up to **32 times faster** than in Lua;
+- events, exports, msgpack and JSON run **2 to 4 times faster** than in Lua;
 - native calls cost less than in Lua: `GetHashKey` is **1.7 times faster**;
 - against JS, Rust is level on building a string and ahead everywhere else;
 - [FiveRS oxmysql](https://github.com/Cs1pippo06/FiveRS/tree/main/oxmysql), oxmysql rewritten in Rust, runs 2 to 5 times more queries per second than the original, with 2.6 times less CPU.

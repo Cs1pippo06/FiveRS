@@ -12,34 +12,34 @@ Three sets of measurements, each on the same machine, with the runtimes taking t
 
 ## The server runtime
 
-![FiveRS performance: Lua, JS and Rust on the same server](../benchmarks/results/0.10.0-windows-light.svg#gh-light-mode-only)
-![FiveRS performance: Lua, JS and Rust on the same server](../benchmarks/results/0.10.0-windows-dark.svg#gh-dark-mode-only)
+![FiveRS performance: Lua, JS and Rust on the same server](../benchmarks/results/0.11.0-windows-light.svg#gh-light-mode-only)
+![FiveRS performance: Lua, JS and Rust on the same server](../benchmarks/results/0.11.0-windows-dark.svg#gh-dark-mode-only)
 
-FiveRS 0.10.0 on the official FXServer build 38435, Windows: the median of three runs, each on a freshly started server. Milliseconds per 1,000 operations, the unit of `resmon`, and per restart for restarts; lower is better.
+FiveRS 0.11.0 on the official FXServer build 38435, Windows: the median of three runs, each on a freshly started server. Milliseconds per 1,000 operations, the unit of `resmon`, and per restart for restarts; lower is better.
 
 | Operation | Lua | JS | Rust | Rust compared with Lua | Rust compared with JS |
 |---|---:|---:|---:|---|---|
-| Native call (GetGameTimer) | 0.12 ms | 0.18 ms | **0.09 ms** | 1.3× faster | 2.0× faster |
-| Native call (GetHashKey) | 0.17 ms | 0.33 ms | **0.10 ms** | 1.7× faster | 3.3× faster |
-| Event, no arguments | 7.55 ms | 6.25 ms | **2.48 ms** | 3.0× faster | 2.5× faster |
-| Event with a table | 10.3 ms | 9.77 ms | **4.62 ms** | 2.2× faster | 2.1× faster |
-| Export call with a table | 12.4 ms | 12.1 ms | **4.98 ms** | 2.5× faster | 2.4× faster |
-| msgpack encode + decode | 2.38 ms | 3.39 ms | **0.53 ms** | 4.5× faster | 6.4× faster |
-| JSON encode + decode | 2.38 ms | 1.42 ms | **0.92 ms** | 2.6× faster | 1.5× faster |
-| Sort 1000 numbers | 196 ms | 153 ms | **12.4 ms** | 15.9× faster | 12.4× faster |
-| Nearest of 500 points | 24.1 ms | 0.89 ms | **0.72 ms** | 33.4× faster | 1.2× faster |
-| Build a string of 100 numbers | 16.2 ms | 2.79 ms | **2.61 ms** | 6.2× faster | 1.1× faster |
-| Restart a resource (per restart) | 4.40 ms | 57.9 ms | **2.80 ms** | 1.6× faster | 20.7× faster |
+| Native call (GetGameTimer) | 0.11 ms | 0.18 ms | **0.09 ms** | 1.1× faster | 2.0× faster |
+| Native call (GetHashKey) | 0.17 ms | 0.34 ms | **0.10 ms** | 1.7× faster | 3.4× faster |
+| Event, no arguments | 7.35 ms | 6.05 ms | **2.50 ms** | 2.9× faster | 2.4× faster |
+| Event with a table | 9.88 ms | 10.4 ms | **4.75 ms** | 2.1× faster | 2.2× faster |
+| Export call with a table | 12.3 ms | 13.1 ms | **5.11 ms** | 2.4× faster | 2.6× faster |
+| msgpack encode + decode | 2.29 ms | 3.34 ms | **0.59 ms** | 3.9× faster | 5.7× faster |
+| JSON encode + decode | 2.34 ms | 1.41 ms | **0.94 ms** | 2.5× faster | 1.5× faster |
+| Sort 1000 numbers | 194 ms | 153 ms | **12.3 ms** | 15.8× faster | 12.5× faster |
+| Nearest of 500 points | 23.8 ms | 0.88 ms | **0.73 ms** | 32.5× faster | 1.2× faster |
+| Build a string of 100 numbers | 16.1 ms | 2.75 ms | **2.67 ms** | 6.0× faster | level |
+| Restart a resource (per restart) | 4.10 ms | 57.9 ms | **2.90 ms** | 1.4× faster | 19.9× faster |
 
 ### What the numbers mean
 
-- **Script logic is where Rust gains most.** Sorting, searching and building data run 6 to 33 times faster than in Lua. JS, with its JIT compiler, comes closest: Rust is level with it on building a string, 1.2 times faster on the nearest point and 12 times faster on sorting.
-- **Events, exports and serialization are 2 to 4.5 times faster.** Rust encodes its arguments with typed `serde` code, without walking a dynamic table.
-- **Native calls are faster than in Lua.** Each call crosses the sandbox and its arguments are checked, yet it costs 0.09 to 0.10 ms per 1,000 calls, against 0.12 and 0.17 ms in Lua.
-- **Restarts are 1.6 times faster than Lua.** The compiled module is kept in memory, and a resource that starts again with the same file reuses it. JS starts a new engine each time.
+- **Script logic is where Rust gains most.** Sorting, searching and building data run 6 to 32 times faster than in Lua. JS, with its JIT compiler, comes closest: Rust is level with it on building a string, 1.2 times faster on the nearest point and 12 times faster on sorting.
+- **Events, exports and serialization are 2 to 4 times faster.** Rust encodes its arguments with typed `serde` code, without walking a dynamic table.
+- **Native calls are faster than in Lua.** Each call crosses the sandbox and its arguments are checked, yet it costs 0.09 to 0.10 ms per 1,000 calls, against 0.11 and 0.17 ms in Lua.
+- **Restarts are 1.4 times faster than Lua.** The compiled module is kept in memory, and a resource that starts again with the same file reuses it. JS starts a new engine each time.
 - **The build settings count.** Scripts are built with `opt-level = 3` and the LLVM flags of the `.cargo/config.toml` that `cargo fivers new` writes ([cargo fivers](reference/cargo-fivers.md#build-settings)). With `opt-level = "s"`, the setting of scripts made before 0.9.2, CPU-bound code runs up to twice as slow.
 
-The results of 0.10 are within a few percent of those of 0.9.2, for the three runtimes alike: the runtime gained TCP connections without slowing anything else down.
+The results of 0.11 are within a few percent of those of 0.10, for the three runtimes alike: the server runtime has not changed, and the run-to-run spread of a machine is of that order.
 
 ### How it is measured
 

@@ -10,6 +10,7 @@ The runtime uses internal interfaces of FXServer, so each FiveRS release is buil
 
 | FiveRS | FXServer build | Windows | Linux | Script ABI |
 |--------|----------------|---------|-------|------------|
+| 0.11.0 | 38435 | yes | not yet | 1.1 |
 | 0.10.0 | 38435 | yes | not yet | 1.1 |
 | 0.9.2 | 38435 | yes | not yet | 1.0 |
 | 0.9.1 | 38435 | yes | not yet | 1.0 |
@@ -21,11 +22,13 @@ With another FXServer build, the runtime may fail to load or crash the server. W
 
 A script built with the SDK targets a version of the script ABI, the interface between scripts and the runtime. A runtime runs every script of the same major ABI version whose minor version is not newer than its own ([versioning](abi.md#versioning)). A runtime update therefore does not require building scripts again, as long as the major version stays the same.
 
-The SDK of 0.10 reports ABI 1.0 and imports the functions of 1.1, TCP and local time, only when a script uses them. A script built with 0.10 that uses neither runs on a 0.9 runtime too; one that uses them needs the 0.10 runtime, and an older one refuses it with an error that names the missing import.
+The SDK reports ABI 1.0 and imports the functions of 1.1, TCP and local time, only when a script uses them. A script that uses neither runs on a 0.9 runtime too; one that uses them needs the runtime of 0.10 or later, and an older one refuses it with an error that names the missing import. The runtime of 0.11 is the same as that of 0.10: a server on 0.10 runs the server scripts of 0.11.
 
 ## Client scripts
 
-The client bridge of 0.10 runs scripts of ABI 1.0 and 1.1 in FiveM, with every import but TCP. `cargo fivers build` writes the bridge of its own version next to the module, so a client resource carries the bridge it was built with and needs nothing on the server.
+The client bridge runs scripts of ABI 1.0 and 1.1 in FiveM, with every import but TCP. `cargo fivers build` writes the bridge of its own version next to the module, so a client resource carries the bridge it was built with and needs nothing on the server.
+
+The generated client natives of 0.11, `fivers::natives::client`, call the [typed natives](abi.md#typed-natives-client) of the bridge, which the bridge of 0.10 does not have: build client scripts with `cargo fivers` 0.11 or later. A module that uses them, built by an older `cargo fivers`, fails to start in the game with an error that names a missing import of `fivers_native`.
 
 ## Rust
 

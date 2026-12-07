@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.0
+
+Every client native, generated and typed, and client scripts that beat Lua on an interaction loop.
+
+- **Client natives.** `fivers::natives::client`, behind the new `client` feature of the crate, has the 7087 natives of the game client, generated from the official definitions as the server ones: snake_case names, `Result`, tuples for out-parameters, typed handles and a link to the documentation of each native ([natives](docs/scripting/natives.md)). Each one is a typed import of the client bridge, with its types fixed when the module loads, so a call converts nothing; out-parameters go to the game in small typed arrays, and a string result is written straight into the module's memory.
+- **Natives without the game.** `get_hash_key` hashes the name in Rust as the Lua runtime does, `get_current_resource_name` asks once, `get_game_timer`, `get_frame_count`, `get_frame_time` and `get_network_time` ask once per call into the script, as they stand still within a frame, and the math natives (`vdist`, `get_distance_between_coords`, `floor`, `round` and others) are computed in Rust. Each gives the same bits as the game's: `/bench_client_check` compares them in FiveM on thousands of inputs, edges included.
+- **Idle scripts cost nothing.** A client script tells the bridge when it next needs a tick, so one whose tasks all wait skips the frames in between, as a sleeping Lua thread does.
+- **`cargo fivers new --client`** makes a client crate, with the feature and the metadata it needs.
+- **Client benchmarks against Lua.** The client benchmarks now run in Lua too, with an interaction loop that reads the player's position and checks 50 points around it. Rust runs it 1.4 times faster than Lua, sorts 21.7 times faster and builds strings 11.7 times faster; a native that returns a vector, such as `GetEntityCoords`, stays 2.7 times slower, because the game's JS runtime makes an array for each one, and [the bridge page](docs/client/bridge.md#why-some-calls-are-slower-than-lua) explains why a script cannot avoid it.
+- **Compatibility.** The server runtime is the same as in 0.10.0, with the same DLL: a server on 0.10 runs the server scripts of 0.11. Client scripts that use the generated natives need the bridge of 0.11: build them with `cargo fivers` 0.11 ([compatibility](docs/reference/compatibility.md#client-scripts)).
+- **Benchmarks.** The server results of 0.11 are within a few percent of those of 0.10, as the server runtime has not changed: Rust is still the fastest of Lua, JS and Rust in every test. The client results are in `benchmarks/results/0.11.0-client-windows.json`, the server ones in `0.11.0-windows.json`.
+
 ## 0.10.0
 
 TCP connections for scripts, a MySQL driver that replaces oxmysql, and client scripts as a preview.

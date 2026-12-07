@@ -4,8 +4,8 @@ import Layout from '@theme/Layout';
 import CodeBlock from '@theme/CodeBlock';
 import Heading from '@theme/Heading';
 
-import PerformanceLight from '@site/../benchmarks/results/0.10.0-windows-light.svg';
-import PerformanceDark from '@site/../benchmarks/results/0.10.0-windows-dark.svg';
+import PerformanceLight from '@site/../benchmarks/results/0.11.0-windows-light.svg';
+import PerformanceDark from '@site/../benchmarks/results/0.11.0-windows-dark.svg';
 
 import styles from './index.module.css';
 
@@ -41,7 +41,7 @@ const features = [
   },
   {
     title: 'Faster scripts',
-    text: 'The fastest of Lua, JS and Rust in every test: script logic up to 33 times faster than Lua, events, exports and serialization 2 to 4.5 times. oxmysql rewritten in Rust runs 2 to 5 times more queries per second.',
+    text: 'The fastest of Lua, JS and Rust in every test: script logic up to 32 times faster than Lua, events, exports and serialization 2 to 4 times. oxmysql rewritten in Rust runs 2 to 5 times more queries per second.',
     link: {to: '/docs/performance', label: 'See the benchmarks'},
   },
 ];
