@@ -1,6 +1,6 @@
 # Benchmarks
 
-The same operations, written in Lua, JS and Rust, timed on the same server, and the same operations in JS and Rust on the game client. Every number here can be measured again with these resources. The benchmark of oxmysql against FiveRS oxmysql is in [`oxmysql/bench`](../oxmysql/bench); its results are in [Performance](../docs/performance.md#oxmysql).
+The same operations, written in Lua, JS and Rust, timed on the same server, and the same operations in JS and Rust on the game client. Every number here can be measured again with these resources. The benchmark of oxmysql against FiveRS oxmysql is in [`oxmysql/bench`](../oxmysql/bench); its results are in [Performance](../docs/performance.md#oxmysql). The benchmark of ESX against FiveRS ESX is in [`esx/bench`](../esx/bench), with its results in the [ESX README](../esx/README.md#benchmark).
 
 ![Speed compared with Lua](results/0.11.0-windows-light.svg#gh-light-mode-only)
 ![Speed compared with Lua](results/0.11.0-windows-dark.svg#gh-dark-mode-only)

@@ -41,6 +41,10 @@ The same operations, written in Lua, JS and Rust and timed in turns on the same 
 
 [FiveRS oxmysql](oxmysql/README.md), in [`oxmysql/`](oxmysql), is a drop-in replacement of oxmysql written with FiveRS: the same exports, the same `MySQL` Lua library and the same results, byte for byte. On the same server and database it runs **2 to 5 times more queries per second**, answers a query in **0.15 ms instead of 1.5 ms**, and the server uses **2.6 times less CPU** and **2.7 times less memory**.
 
+### ESX, rewritten in Rust (beta)
+
+[FiveRS ESX](esx/README.md), in [`esx/`](esx), is es_extended of ESX Legacy 1.16.4 with its server and its client written in Rust, as a replacement of the `es_extended` folder. With FiveRS oxmysql, against Lua ESX with the original oxmysql, the xPlayer methods run **1.3 to 3.2 times faster** and 100 players join **1.8 times faster** ([benchmark](esx/README.md#benchmark)). It is a **beta, not fully tested**: every server module is ported, but most have not been tried in the game yet, and ox_inventory is not supported yet. It is published because the speed results were good; try it on a test server first.
+
 ### On the game client
 
 [Client scripts](docs/client/bridge.md), a preview, run an interaction loop **1.4 times faster than Lua** and script logic **12 to 22 times faster**; natives that do work in the game cost the same. One kind of call is slower: a native that returns a vector, such as `GetEntityCoords`, costs **2.7 times more than in Lua**. On the client the module runs inside the game's JS runtime, which makes a new JS array for every vector result, where Lua puts three numbers on its stack; JS scripts pay the same, and no script can avoid it without a change to FiveM itself. [Why some calls are slower than Lua](docs/client/bridge.md#why-some-calls-are-slower-than-lua) explains it.
@@ -137,6 +141,6 @@ Questions, help and news are on the **[Discord server](https://discord.gg/nQubfk
 
 ## License
 
-The SDK, the tools and the examples in this repository are licensed under either of [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at your option. [`oxmysql/`](oxmysql) is licensed under the LGPL 3.0 or later, as the oxmysql it replaces. The runtime binary is distributed separately, with its own terms.
+The SDK, the tools and the examples in this repository are licensed under either of [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at your option. [`oxmysql/`](oxmysql) is licensed under the LGPL 3.0 or later, as the oxmysql it replaces, and [`esx/`](esx) under the GPL 3.0, as es_extended. The runtime binary is distributed separately, with its own terms.
 
 FiveRS is an independent project. It is not affiliated with or endorsed by Cfx.re or Rockstar Games. FiveM and FXServer are their trademarks.

@@ -20,7 +20,8 @@ The fastest of Lua, JS and Rust in every test, on the same server, timed in turn
 - events, exports, msgpack and JSON run **2 to 4 times faster** than in Lua;
 - native calls cost less than in Lua: `GetHashKey` is **1.7 times faster**;
 - against JS, Rust is level on building a string and ahead everywhere else;
-- [FiveRS oxmysql](https://github.com/Cs1pippo06/FiveRS/tree/main/oxmysql), oxmysql rewritten in Rust, runs 2 to 5 times more queries per second than the original, with 2.6 times less CPU.
+- [FiveRS oxmysql](https://github.com/Cs1pippo06/FiveRS/tree/main/oxmysql), oxmysql rewritten in Rust, runs 2 to 5 times more queries per second than the original, with 2.6 times less CPU;
+- [FiveRS ESX](https://github.com/Cs1pippo06/FiveRS/tree/main/esx), es_extended rewritten in Rust, a beta not fully tested yet, runs the xPlayer methods 1.3 to 3.2 times faster than Lua ESX and lets 100 players join 1.8 times faster.
 
 The more work a script does between its calls to the server, the more it gains.
 

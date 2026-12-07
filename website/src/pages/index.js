@@ -41,7 +41,7 @@ const features = [
   },
   {
     title: 'Faster scripts',
-    text: 'The fastest of Lua, JS and Rust in every test: script logic up to 32 times faster than Lua, events, exports and serialization 2 to 4 times. oxmysql rewritten in Rust runs 2 to 5 times more queries per second.',
+    text: 'The fastest of Lua, JS and Rust in every test: script logic up to 32 times faster than Lua, events, exports and serialization 2 to 4 times. oxmysql rewritten in Rust runs 2 to 5 times more queries per second, and ESX in Rust, a beta, runs its player methods up to 3 times faster.',
     link: {to: '/docs/performance', label: 'See the benchmarks'},
   },
 ];

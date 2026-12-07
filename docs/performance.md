@@ -4,10 +4,11 @@ title: Performance
 
 # Performance
 
-Three sets of measurements, each on the same machine, with the runtimes taking turns:
+Four sets of measurements, each on the same machine, with the runtimes taking turns:
 
 - [The server runtime](#the-server-runtime): the same operations written in Lua, JS and Rust.
 - [oxmysql](#oxmysql): the original oxmysql against FiveRS oxmysql, its replacement in Rust, under heavy load on a real database.
+- [ESX](#esx): es_extended of ESX Legacy against FiveRS ESX, its rewrite in Rust, a beta.
 - [The game client](#the-game-client): client scripts in JS and in Rust, in FiveM.
 
 ## The server runtime
@@ -108,6 +109,24 @@ One query at a time, from the call to the result, and the server for a whole run
 
 The resources and the steps to run this benchmark on your server are in [`bench/`](https://github.com/Cs1pippo06/FiveRS/tree/main/oxmysql/bench) of the oxmysql folder.
 
+## ESX
+
+[FiveRS ESX](https://github.com/Cs1pippo06/FiveRS/tree/main/esx) is es_extended of ESX Legacy 1.16.4 with its server and its client written in Rust. It is a **beta, not fully tested**: every server module is ported, but most have not been tried in the game yet. The same Lua resource drove both versions through the shared object and the exports, with 100 test players, twice each, on FXServer 38435 and Windows with MariaDB on the same machine; the better run of each. Time per call, lower is better:
+
+| Operation | Lua ESX, oxmysql | FiveRS ESX, FiveRS oxmysql | |
+|---|---:|---:|---|
+| `xPlayer.getMoney()` | 14.9 µs | **4.6 µs** | 3.2× faster |
+| `addMoney` + `removeMoney` | 42.7 µs | **16.3 µs** | 2.6× faster |
+| `addInventoryItem` + `removeInventoryItem` | 45.9 µs | **18.1 µs** | 2.5× faster |
+| `setMeta` + `getMeta` | 27.8 µs | **11.7 µs** | 2.4× faster |
+| `ESX.GetPlayerFromId(id)` | 391 µs | **271 µs** | 1.4× faster |
+| `xPlayer.setJob('police', grade)` | 48.9 µs | **37.9 µs** | 1.3× faster |
+| 100 players join | 267 ms | **152 ms** | 1.8× faster |
+| 100 players leave | 137 ms | **96 ms** | 1.4× faster |
+| Save all 100 players | 320 ms | **305 ms** | level |
+
+The full table, the run with the original oxmysql and how to measure it are in the [ESX README](https://github.com/Cs1pippo06/FiveRS/tree/main/esx#benchmark).
+
 ## The game client
 
 Client scripts run in the game's JS runtime through the [client bridge](client/bridge.md), a preview. Time per call in FiveM on Windows, the median of three runs in one session:
@@ -142,6 +161,7 @@ Absolute times depend on the machine: compare the runtimes with each other, on t
 
 - **Server runtime**: the resources are in [`benchmarks/`](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks). Build the two Rust resources with `cargo fivers build`, copy the Lua and JS ones, `ensure` them, and start the server: the table appears on the console after about half a minute, and `fivers_bench` runs it again.
 - **oxmysql**: see [`bench/`](https://github.com/Cs1pippo06/FiveRS/tree/main/oxmysql/bench) in the oxmysql folder.
+- **ESX**: see [the benchmark](https://github.com/Cs1pippo06/FiveRS/tree/main/esx#benchmark) in the ESX folder.
 - **Client**: build [`benchmarks/client-rust`](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks/client-rust), `ensure` it with [`bench-client-lua`](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks/resources/bench-client-lua) and [`bench-client-js`](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks/resources/bench-client-js), and type `/bench_client_lua`, `/bench_client_js` and `/bench_client_rust` in the F8 console.
 
 The [benchmarks README](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks) has the steps and the scripts that draw these charts from your own runs.

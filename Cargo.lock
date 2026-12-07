@@ -107,6 +107,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "es_extended"
+version = "0.1.0"
+dependencies = [
+ "fivers",
+ "rmpv",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "es_extended_client"
+version = "0.1.0"
+dependencies = [
+ "fivers",
+ "rmpv",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "example-announcer"
 version = "0.1.0"
 dependencies = [

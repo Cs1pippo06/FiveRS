@@ -100,7 +100,7 @@ pub use handler::Ret;
 pub use msgpack::Value;
 #[cfg(feature = "server")]
 pub use player::Player;
-pub use refs::{Callback, FuncRef};
+pub use refs::{Callback, CallbackHold, FuncRef};
 #[cfg(feature = "server")]
 pub use state::StateBag;
 pub use types::{quat, vector2, vector3, vector4, Quaternion, Vector2, Vector3, Vector4};

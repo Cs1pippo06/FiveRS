@@ -18,6 +18,8 @@ members = [
     "benchmarks/start-rust",
     "benchmarks/client-rust",
     "oxmysql",
+    "esx",
+    "esx/client",
 ]
 
 [workspace.package]

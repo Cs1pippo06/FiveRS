@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **FiveRS ESX 0.1.0, beta.** [es_extended](esx/README.md), the core of ESX Legacy 1.16.4, with its server and its client written in Rust, in the new `esx/` folder under the GPL 3.0, and as `fivers-esx-0.1.0.zip` attached to the 0.11.1 release. Every server module of es_extended is in Rust, but most of them have not been tried in the game yet: it is published as a beta because its benchmark against Lua ESX was good ([results](esx/README.md#benchmark)).
+- **SDK.** `Callback::hold` keeps a callback alive while the script gives it out again and again, such as the methods of an object that other resources receive many times; `CallbackHold` is exported from the crate root. `FuncRef::call_async_all` gives every value that an async function returns, where `call_async` gives the first.
+
 ## 0.11.1
 
 A fix of the client bridge. The server runtime is the same as in 0.10.0 and 0.11.0.

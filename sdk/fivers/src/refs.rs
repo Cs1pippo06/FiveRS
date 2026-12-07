@@ -233,6 +233,20 @@ impl Callback {
             .unwrap_or(false)
     }
 
+    /// Keeps the callback in the table while the returned guard lives, as
+    /// if one more runtime held it.
+    ///
+    /// For a callback that the script gives out again and again, such as a
+    /// method of an object that other resources receive many times: without
+    /// a hold, the entry goes when the other runtimes release their
+    /// references, and the next copy would need a new callback.
+    pub fn hold(&self) -> CallbackHold {
+        duplicate_ref(self.idx);
+        CallbackHold {
+            callback: self.clone(),
+        }
+    }
+
     /// Removes the entry if no other runtime took a reference to it, for a
     /// callback that was only needed during a synchronous call.
     pub fn release_if_unused(&self) {
@@ -244,6 +258,39 @@ impl Callback {
             }
         });
         drop(removed.ok().flatten());
+    }
+}
+
+/// A [`Callback`] kept in the table: see [`Callback::hold`]. Dropping the
+/// guard releases the hold, and the entry goes once no runtime holds it.
+pub struct CallbackHold {
+    callback: Callback,
+}
+
+impl CallbackHold {
+    /// The callback that is held.
+    pub fn callback(&self) -> &Callback {
+        &self.callback
+    }
+}
+
+impl std::ops::Deref for CallbackHold {
+    type Target = Callback;
+
+    fn deref(&self) -> &Callback {
+        &self.callback
+    }
+}
+
+impl Drop for CallbackHold {
+    fn drop(&mut self) {
+        remove_ref(self.callback.idx);
+    }
+}
+
+impl fmt::Debug for CallbackHold {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "CallbackHold({})", self.callback.ref_string)
     }
 }
 
@@ -439,12 +486,25 @@ impl FuncRef {
         A: Serialize + ?Sized,
         R: DeserializeOwned + 'static,
     {
+        let call = self.call_async_all(args);
+        async move {
+            let first = call.await?.into_iter().next().unwrap_or(Value::Nil);
+            msgpack::from_value(first)
+        }
+    }
+
+    /// Like [`call_async`](FuncRef::call_async), but gives every value the
+    /// function returns, for a function with more than one result.
+    pub fn call_async_all<A>(&self, args: &A) -> impl Future<Output = Result<Vec<Value>>> + 'static
+    where
+        A: Serialize + ?Sized,
+    {
         let started = self.results(args).and_then(|values| {
-            let first = values.into_iter().next().unwrap_or(Value::Nil);
-            match async_setter(&first) {
-                None => Ok(Started::Done(first)),
+            let setter = values.first().and_then(async_setter).cloned();
+            match setter {
+                None => Ok(Started::Done(values)),
                 Some(setter) => {
-                    let setter: FuncRef = msgpack::from_value(setter.clone())?;
+                    let setter: FuncRef = msgpack::from_value(setter)?;
                     let reply = Oneshot::new();
                     let sender = reply.clone();
                     let callback = Callback::new(move |results: Value, error: Value| {
@@ -458,19 +518,17 @@ impl FuncRef {
 
         async move {
             match started? {
-                Started::Done(first) => msgpack::from_value(first),
+                Started::Done(values) => Ok(values),
                 Started::Waiting(reply) => {
                     let (results, error) = reply.await;
                     match results {
-                        Value::Array(values) => {
-                            msgpack::from_value(values.into_iter().next().unwrap_or(Value::Nil))
-                        }
+                        Value::Array(values) => Ok(values),
                         Value::Nil | Value::Boolean(false) => Err(Error::Ref(match error {
                             Value::String(s) => s.into_str().unwrap_or_default(),
                             Value::Nil => "the call failed".into(),
                             other => other.to_string(),
                         })),
-                        other => msgpack::from_value(other),
+                        other => Ok(vec![other]),
                     }
                 }
             }
@@ -489,7 +547,7 @@ impl FuncRef {
 }
 
 enum Started {
-    Done(Value),
+    Done(Vec<Value>),
     Waiting(Oneshot<(Value, Value)>),
 }
 
@@ -695,6 +753,31 @@ mod tests {
     }
 
     #[test]
+    fn holds() {
+        let cb = Callback::new(|| ());
+        let idx = cb.index();
+        let hold = cb.hold();
+
+        // Another runtime takes the callback and lets it go, twice: the hold
+        // keeps it for the next copy.
+        for _ in 0..2 {
+            assert_eq!(duplicate_ref(idx), idx);
+            remove_ref(idx);
+            assert!(cb.is_live());
+        }
+        cb.release_if_unused();
+        assert!(cb.is_live());
+
+        // Held by another runtime when the hold goes: it stays until that
+        // runtime lets go too.
+        assert_eq!(duplicate_ref(idx), idx);
+        drop(hold);
+        assert!(cb.is_live());
+        remove_ref(idx);
+        assert!(!cb.is_live());
+    }
+
+    #[test]
     fn calls() {
         let cb = Callback::new(|a: i32, b: Option<String>| (a + 1, b.unwrap_or_default()));
         let f = fref(&cb);
@@ -805,5 +888,32 @@ mod tests {
             *sink.borrow_mut() = Some(f.call_async::<_, i32>(&()).await);
         });
         assert_eq!(got.borrow_mut().take(), Some(Ok(9)));
+
+        // call_async_all gives every result, direct or after a wait.
+        let all = Rc::new(RefCell::new(None));
+        let two = Callback::new(|| (1, "a"));
+        let f = fref(&two);
+        let sink = all.clone();
+        executor::spawn_now(async move {
+            *sink.borrow_mut() = Some(f.call_async_all(&()).await);
+        });
+        assert_eq!(
+            all.borrow_mut().take(),
+            Some(Ok(vec![Value::from(1), Value::from("a")]))
+        );
+        let later = Callback::new_async(|| async {
+            wait(10).await;
+            (true, "detail")
+        });
+        let f = fref(&later);
+        let sink = all.clone();
+        executor::spawn_now(async move {
+            *sink.borrow_mut() = Some(f.call_async_all(&()).await);
+        });
+        host_tick(300);
+        assert_eq!(
+            all.borrow_mut().take(),
+            Some(Ok(vec![Value::Boolean(true), Value::from("detail")]))
+        );
     }
 }

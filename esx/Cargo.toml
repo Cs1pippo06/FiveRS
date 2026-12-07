@@ -1,0 +1,24 @@
+[package]
+name = "es_extended"
+version = "0.1.0"
+authors = ["Cs1pippo06"]
+description = "The server of ESX Legacy's es_extended, written in Rust with FiveRS"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+license = "GPL-3.0-only"
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+# Test players without a client, for the benchmark: see src/bench.rs and
+# bench/README.md. Never in a release build.
+bench = []
+
+[dependencies]
+fivers.workspace = true
+rmpv.workspace = true
+serde.workspace = true
+serde_json.workspace = true
