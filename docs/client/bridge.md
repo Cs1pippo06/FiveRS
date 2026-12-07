@@ -182,5 +182,4 @@ The benchmark resources are [`benchmarks/client-rust`](https://github.com/Cs1pip
 
 ## Not yet
 
-- RedM: the bridge should work in its JS runtime too, but it was not tested there.
 - One resource with client and server modules built by `cargo fivers build`.
