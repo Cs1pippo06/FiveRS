@@ -251,6 +251,30 @@ pub(crate) fn run_ready() {
     }
 }
 
+/// The game time at which the script next needs a tick: 0 when it needs
+/// the next one (a task deferred to it, or one that waits for a
+/// connection), the deadline of its earliest timer, or infinity when nothing
+/// waits for time. Events and function references still enter the script
+/// at any time; the client bridge asks again after each call.
+// Called by the exports of the host, which only exist on wasm.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+pub(crate) fn next_tick_at() -> f64 {
+    if crate::net::any_waiting() {
+        return 0.0;
+    }
+    EXECUTOR.with(|executor| {
+        let executor = executor.borrow();
+        if !executor.ready.is_empty() || !executor.next_tick.is_empty() {
+            0.0
+        } else {
+            executor
+                .timers
+                .peek()
+                .map_or(f64::INFINITY, |entry| entry.deadline as f64)
+        }
+    })
+}
+
 /// Starts a tick: fires the timers that are due and moves the tasks
 /// deferred to this tick to the ready queue.
 // Called by the exports of the host, which only exist on wasm.
@@ -287,6 +311,7 @@ pub(crate) fn tick() {
 /// Clears the cached game time; called when the host enters the script.
 pub(crate) fn reset_clock() {
     NOW.with(|now| now.set(None));
+    crate::native::reset_frame_values();
 }
 
 /// Game time in milliseconds (`GetGameTimer`), read once per call into the
@@ -679,6 +704,29 @@ pub(crate) mod tests {
 
         let out = spawn_now(handle);
         assert!(out.is_finished());
+        assert_eq!(task_count(), 0);
+    }
+
+    #[test]
+    fn next_tick_at_follows_the_tasks() {
+        set_test_clock(1000);
+        assert_eq!(next_tick_at(), f64::INFINITY);
+
+        let handle = spawn(async {
+            wait(250).await;
+            next_tick().await;
+        });
+        // Deferred to the next tick.
+        assert_eq!(next_tick_at(), 0.0);
+        host_tick(1000);
+        // Waits for its timer.
+        assert_eq!(next_tick_at(), 1250.0);
+        host_tick(1250);
+        // next_tick() is a timer due now: the next frame ticks.
+        assert_eq!(next_tick_at(), 1250.0);
+        host_tick(1260);
+        assert!(handle.is_finished());
+        assert_eq!(next_tick_at(), f64::INFINITY);
         assert_eq!(task_count(), 0);
     }
 

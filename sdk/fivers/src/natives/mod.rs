@@ -29,11 +29,11 @@
 //! Natives that are not wrapped can be called with
 //! [`NativeCall`](crate::native::NativeCall).
 
-#[cfg(feature = "server")]
+#[cfg(any(feature = "server", feature = "client"))]
 use crate::error::Result;
 
 /// The value of a native call, or a panic with the error.
-#[cfg(feature = "server")]
+#[cfg(any(feature = "server", feature = "client"))]
 #[track_caller]
 pub(crate) fn ok<T>(result: Result<T>) -> T {
     match result {
@@ -46,3 +46,10 @@ pub(crate) fn ok<T>(result: Result<T>) -> T {
 #[cfg(feature = "server")]
 #[rustfmt::skip]
 pub mod server;
+
+/// The natives of the game client (the `client` API set), for client
+/// scripts: typed imports of the client bridge. Each one adds to the module
+/// only when the script uses it.
+#[cfg(feature = "client")]
+#[rustfmt::skip]
+pub mod client;

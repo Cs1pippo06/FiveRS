@@ -258,6 +258,35 @@ A span out of bounds returns `ERR_BOUNDS` in every TCP import. `ERR_WOULD_BLOCK`
 | `fivers_duplicate_ref(ref_idx: i32) -> i32` | yes | Returns a new index for the same function. |
 | `fivers_remove_ref(ref_idx: i32)` | yes | Releases a ref index. |
 | `_initialize()` | no | WASI reactor constructors. |
+| `fivers_native_status() -> i32` | no | Client bridge: the address of the status cell of the typed natives. See [Typed natives](#typed-natives-client). |
+| `fivers_next_tick() -> f64` | no | Client bridge: the game time of the next tick the module needs, 0 for the next one, infinity when none waits for time. The bridge skips the ticks before it. |
+
+### Typed natives (client)
+
+The [client bridge](../client/bridge.md) also gives a module the import module `fivers_native`: one function per native, typed, so that a call converts nothing. The server runtime does not provide it, and a module imports only the natives it calls. Each import is named by the native's hash, 16 lowercase hex digits, and its signature:
+
+```text
+<hash>:<parameters>><result>      3fef770d40960d5a:ii>V   (GET_ENTITY_COORDS)
+```
+
+| Parameter | Wasm | Meaning |
+|---|---|---|
+| `i` | `i32` | An int, a bool, an entity or a hash. |
+| `f` | `f32` | A float. |
+| `s` | `i32, i32` | A string as pointer and length; length -1 is nil. |
+| `I` | `i32` | An int out-parameter, given its initial value. |
+| `F` | `f32` | A float out-parameter, given its initial value. |
+| `V` | none | A vector out-parameter. |
+
+| Result | Wasm | Meaning |
+|---|---|---|
+| `v` | none | No result. |
+| `i` | `i32` | An int or a bool. |
+| `f` | `f32` | A float. |
+| `V` | none | A vector, written to the out area. |
+| `s` | `i32` | A string: written at `(dst, cap)`, the last two parameters, when its UTF-8 fits, else to the return buffer. The function returns its length (above `cap` when it is in the return buffer), or -1 for nil. |
+
+A native with out-parameters or a vector result takes the address of its out area after the parameters: the vector result first, then each out-parameter in order, 4 bytes for an int or a float and 12 for a vector. A native that fails returns zero and writes its status to the `i32` at the address that `fivers_native_status` returned, with the message in the return buffer; the module reads the cell and sets it back to 0.
 
 ### Data passed to the guest
 

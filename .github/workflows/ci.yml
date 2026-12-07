@@ -48,6 +48,7 @@ jobs:
           -p fivers -p fivers-sys
           -p example-hello -p example-notes -p example-announcer -p example-timers -p example-garage
           -p bench-rust -p bench-start-rust
+          -p example-whereami -p bench-client-rust
           -- -D warnings
 
       - name: Tests
@@ -56,14 +57,17 @@ jobs:
       - name: Docs
         env:
           RUSTDOCFLAGS: -D warnings
-        run: cargo doc -q -p fivers -p fivers-macros -p fivers-sys --no-deps
+        run: cargo doc -q -p fivers -p fivers-macros -p fivers-sys --features fivers/client --no-deps
 
       - name: Build the examples
         run: |
           cargo build -q -p cargo-fivers
-          for example in example-hello example-notes example-announcer example-timers example-garage; do
+          for example in example-hello example-notes example-announcer example-timers example-garage example-whereami; do
             ./target/debug/cargo-fivers build -p "$example" --out target/resources
           done
+
+      - name: Client bridge
+        run: node tools/cargo-fivers/client/typed-natives.test.js
 
       - name: Documentation examples
         run: |

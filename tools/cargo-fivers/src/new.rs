@@ -12,6 +12,8 @@ pub struct Options {
     pub name: Option<String>,
     /// A FiveRS checkout, or its `sdk/fivers` folder.
     pub sdk_path: Option<PathBuf>,
+    /// A client script, which runs in the game.
+    pub client: bool,
 }
 
 /// `{name}` and `{fivers}` are replaced with the crate name and the
@@ -29,7 +31,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 {fivers}
-
+{side}
 [profile.release]
 opt-level = 3
 lto = true
@@ -55,6 +57,32 @@ fn hello(who: String) {
 }
 "#;
 
+/// The script of `cargo fivers new --client`.
+const CLIENT_LIB_RS: &str = r#"//! The FiveRS client script {name}: it runs in the game.
+
+use fivers::natives::client as natives;
+use fivers::prelude::*;
+
+#[fivers::main]
+fn main() {
+    commands::register_command("{name}", false, || {
+        let pos = natives::get_entity_coords(natives::player_ped_id(), true);
+        println!("You are at {:.1} {:.1} {:.1}", pos.x, pos.y, pos.z);
+    })
+    .expect("registering the command");
+    println!("{name} is running in the game: type /{name} in the F8 console");
+}
+"#;
+
+/// The part of Cargo.toml that makes a client script: `cargo fivers build`
+/// reads the side from it.
+const CLIENT_METADATA: &str = r#"
+# A client script: cargo fivers build writes the client bridge next to the
+# module and a manifest that loads it on the game client.
+[package.metadata.fivers]
+side = "client"
+"#;
+
 /// Build settings Cargo.toml cannot hold: the flags of the WebAssembly
 /// build, which Cargo reads from `.cargo/config.toml`.
 const CARGO_CONFIG: &str = r#"# Flags of the WebAssembly build of this script.
@@ -77,10 +105,19 @@ pub fn run(options: &Options) -> Result<(), String> {
             .ok_or_else(|| format!("{} has no name: pass --name", options.path.display()))?,
     };
     check_name(&name)?;
+    // The client natives are a feature of the crate.
+    let features = if options.client {
+        ", features = [\"client\"]"
+    } else {
+        ""
+    };
     let fivers = match &options.sdk_path {
-        Some(sdk) => format!("fivers = {{ path = {} }}", toml_string(&sdk_crate(sdk)?)),
+        Some(sdk) => format!(
+            "fivers = {{ path = {}{features} }}",
+            toml_string(&sdk_crate(sdk)?)
+        ),
         None => format!(
-            "fivers = {{ git = {} }}",
+            "fivers = {{ git = {}{features} }}",
             toml_string(env!("CARGO_PKG_REPOSITORY"))
         ),
     };
@@ -103,9 +140,15 @@ pub fn run(options: &Options) -> Result<(), String> {
         "Cargo.toml",
         &CARGO_TOML
             .replace("{name}", &name)
-            .replace("{fivers}", &fivers),
+            .replace("{fivers}", &fivers)
+            .replace("{side}", if options.client { CLIENT_METADATA } else { "" }),
     )?;
-    write("src/lib.rs", &LIB_RS.replace("{name}", &name))?;
+    let lib = if options.client {
+        CLIENT_LIB_RS
+    } else {
+        LIB_RS
+    };
+    write("src/lib.rs", &lib.replace("{name}", &name))?;
     write(".cargo/config.toml", CARGO_CONFIG)?;
     write(".gitignore", GITIGNORE)?;
     println!(
@@ -180,6 +223,7 @@ mod tests {
             path: dir.clone(),
             name: None,
             sdk_path: Some(repo()),
+            client: false,
         })
         .unwrap();
 
@@ -212,8 +256,38 @@ mod tests {
             path: dir.clone(),
             name: None,
             sdk_path: None,
+            client: false,
         });
         assert!(again.unwrap_err().contains("is not empty"));
+    }
+
+    #[test]
+    fn creates_a_client_crate() {
+        let dir = scratch("new-client").join("my-hud");
+        run(&Options {
+            path: dir.clone(),
+            name: None,
+            sdk_path: Some(repo()),
+            client: true,
+        })
+        .unwrap();
+        let cargo = fs::read_to_string(dir.join("Cargo.toml")).unwrap();
+        let dependency = cargo
+            .lines()
+            .find(|line| line.starts_with("fivers = "))
+            .unwrap();
+        assert!(
+            dependency.ends_with("/sdk/fivers\", features = [\"client\"] }"),
+            "{dependency}"
+        );
+        assert!(cargo.contains(
+            "[package.metadata.fivers]
+side = \"client\"
+"
+        ));
+        let lib = fs::read_to_string(dir.join("src/lib.rs")).unwrap();
+        assert!(lib.contains("use fivers::natives::client as natives;"));
+        assert!(lib.contains("register_command(\"my-hud\""));
     }
 
     #[test]
@@ -225,6 +299,7 @@ mod tests {
             path: dir.clone(),
             name: Some("from_git".into()),
             sdk_path: None,
+            client: false,
         })
         .unwrap();
         let cargo = fs::read_to_string(dir.join("Cargo.toml")).unwrap();
@@ -251,6 +326,7 @@ mod tests {
             path: dir.join("1st"),
             name: None,
             sdk_path: None,
+            client: false,
         });
         assert!(error.unwrap_err().contains("`1st` is not a valid name"));
         assert!(!dir.exists());

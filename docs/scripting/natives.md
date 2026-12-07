@@ -24,6 +24,20 @@ Each native has two forms:
 
 The names are the native names in snake_case; the Lua name of each function is a search alias of the API documentation, so searching for `GetEntityHealth` finds it.
 
+## `fivers::natives::client`
+
+[Client scripts](../client/bridge.md) have the natives of the game client in `fivers::natives::client`, with the `client` feature of the crate: the 7,087 natives that a Lua client script has, with the same rules as the server natives below.
+
+```rust
+use fivers::natives::client as natives;
+
+let ped = natives::player_ped_id();
+let coords = natives::get_entity_coords(ped, true);  // Vector3
+let (found, ground) = natives::get_ground_z_for_3d_coord(coords.x, coords.y, coords.z, false);
+```
+
+The client and server sets share many names with different natives behind them, such as `get_entity_coords`: import the module of the side the script runs on.
+
 ## How parameters and results map
 
 The parameters and results are those of the Lua functions:

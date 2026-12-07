@@ -30,7 +30,7 @@ A Rust script can do on the server what a Lua script can: call every server nati
 
 ## Does it work on the client?
 
-As a preview, yes: a client script runs in the JS runtime of the game through the client bridge, which `cargo fivers build` writes next to the module. Game natives, commands, waits and net events work; client natives are called by hash for now. See [Client scripts](../client/bridge.md).
+As a preview, yes: a client script runs in the JS runtime of the game through the client bridge, which `cargo fivers build` writes next to the module. Game natives, with the generated `fivers::natives::client`, commands, waits and net events work. See [Client scripts](../client/bridge.md).
 
 ## Does it work on Linux?
 

@@ -30,6 +30,7 @@ cargo fivers new <path> [options]
                     <path>)
   --sdk-path DIR    depend on the fivers crate in DIR (a FiveRS checkout or
                     its sdk/fivers folder) instead of the git repository
+  --client          a client script, which runs in the game
 
 cargo fivers build [options] [-- <cargo build arguments>]
   -p, --package NAME     the script crate, in a workspace
@@ -82,9 +83,11 @@ fn parse_new(mut args: impl Iterator<Item = String>) -> Result<new::Options, Str
     let mut path = None;
     let mut name = None;
     let mut sdk_path = None;
+    let mut client = false;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--name" => name = Some(value(&arg, &mut args)?),
+            "--client" => client = true,
             "--sdk-path" => sdk_path = Some(PathBuf::from(value(&arg, &mut args)?)),
             _ if arg.starts_with('-') => {
                 return Err(format!("unknown argument {arg}\n\n{USAGE}"));
@@ -98,6 +101,7 @@ fn parse_new(mut args: impl Iterator<Item = String>) -> Result<new::Options, Str
         path,
         name,
         sdk_path,
+        client,
     })
 }
 
@@ -186,8 +190,14 @@ mod tests {
                 path: "a/b".into(),
                 name: Some("c".into()),
                 sdk_path: Some("sdk".into()),
+                client: false,
             })
         );
+        let command = parse(&["fivers", "new", "hud", "--client"]);
+        assert!(matches!(
+            command.unwrap(),
+            Command::New(new::Options { client: true, .. })
+        ));
         assert!(parse(&["new"]).unwrap_err().contains("needs the path"));
         assert!(parse(&["new", "a", "b"])
             .unwrap_err()

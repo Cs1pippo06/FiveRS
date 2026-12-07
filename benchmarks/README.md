@@ -86,38 +86,49 @@ It writes the median of the runs to `mine.json` and draws `mine-light.svg` and `
 
 ## On the game client
 
-The same operations in a JS client script and in a Rust one, run through the [client bridge](../docs/client/bridge.md) in FiveM. FiveRS 0.10.0 on Windows, the median of three runs ([results/0.10.0-client-windows.json](results/0.10.0-client-windows.json)), time per call:
+The same operations in a Lua client script, a JS one and a Rust one, run through the [client bridge](../docs/client/bridge.md) in FiveM. FiveRS 0.11.0 on Windows, the median of three runs in one session ([results/0.11.0-client-windows.json](results/0.11.0-client-windows.json)), time per call:
 
-![FiveRS on the game client](results/0.10.0-client-windows-light.svg#gh-light-mode-only)
-![FiveRS on the game client](results/0.10.0-client-windows-dark.svg#gh-dark-mode-only)
+![FiveRS on the game client](results/0.11.0-client-windows-light.svg#gh-light-mode-only)
+![FiveRS on the game client](results/0.11.0-client-windows-dark.svg#gh-dark-mode-only)
 
-| Operation | JS | Rust | Rust compared with JS |
-|---|---:|---:|---|
-| Sort 1000 numbers | 168 µs | **10.3 µs** | 16.4× faster |
-| Build a string of 100 numbers | **1.06 µs** | 2.27 µs | 2.1× slower |
-| `GetGameTimer` | **250 ns** | 354 ns | 1.4× slower |
-| `GetHashKey('adder')` | **463 ns** | 638 ns | 1.4× slower |
-| `DisableControlAction`, no result | **252 ns** | 402 ns | 1.6× slower |
-| `GetEntityCoords`, a vector | **778 ns** | 948 ns | 1.2× slower |
-| `GetGroundZFor_3dCoord`, an out-parameter | 8.66 µs | 8.79 µs | level |
-| `GetCurrentResourceName`, a string back | **696 ns** | 1.07 µs | 1.5× slower |
+| Operation | Lua | JS | Rust | Rust compared with Lua |
+|---|---:|---:|---:|---|
+| Interaction loop, 50 points | 4.50 µs | 3.26 µs | **3.20 µs** | 1.4× faster |
+| Sort 1000 numbers | 220 µs | 165 µs | **10.1 µs** | 21.7× faster |
+| Build a string of 100 numbers | 26.2 µs | **1.06 µs** | 2.24 µs | 11.7× faster |
+| `GetGameTimer` * | 202 ns | 238 ns | **1 ns** | 202× faster |
+| `GetHashKey('adder')` * | 161 ns | 443 ns | **7 ns** | 23× faster |
+| `DisableControlAction`, no result | 248 ns | 248 ns | 244 ns | level |
+| `GetEntityCoords`, a vector | **304 ns** | 806 ns | 810 ns | 2.7× slower |
+| `GetGroundZFor_3dCoord`, an out-parameter | 8.40 µs | 8.63 µs | 8.33 µs | level |
+| `GetCurrentResourceName`, a string back * | 562 ns | 656 ns | **28 ns** | 20× faster |
+| `GetDistanceBetweenCoords` * | 232 ns | 291 ns | **1 ns** | 232× faster |
 
-To run them, build the Rust side and copy the JS one into the resources of any server:
+\* The generated natives give these values without calling the game, with the same result.
+
+Rust is ahead of Lua everywhere but on `GetEntityCoords`, and ahead of JS everywhere but on building a string. A native that returns a vector is 2.7 times slower than in Lua because the client runs the module inside the game's JS runtime, which makes a new JS array for every vector result, where Lua puts three numbers on its stack; JS scripts pay the same, and no script can avoid it. [Why some calls are slower than Lua](../docs/client/bridge.md#why-some-calls-are-slower-than-lua) explains it, with the ways around it that were measured.
+
+The measurements of 0.10.0, against JS only, are in [results/0.10.0-client-windows.json](results/0.10.0-client-windows.json).
+
+To run them, build the Rust side and copy the Lua and JS ones into the resources of any server:
 
 ```sh
 cargo fivers build -p bench-client-rust --out <server-data>/resources
 ```
 
 ```cfg
-ensure bench-client-rust
 ensure bench-client-js
+ensure bench-client-lua
+ensure bench-client-rust
 ```
 
-Join the server, open the F8 console and type `/bench_client_rust` and `/bench_client_js`; each prints one line, `bench-client rust: ...` and `bench-client js: ...`. Stand still while they run: each takes about two seconds and freezes the game meanwhile. Save the two lines of each run to a text file and draw the chart:
+Join the server, open the F8 console and type `/bench_client_lua`, `/bench_client_js` and `/bench_client_rust`; each prints one line, `bench-client lua: ...` and so on. The Lua side reads the time from an export of `bench-client-js`, as the Lua runtime of the client has no clock of real time. Stand still while they run: each takes a few seconds and freezes the game meanwhile. Save the three lines of each run to a text file and draw the chart:
 
 ```sh
 python benchmarks/client-chart.py benchmarks/results/mine-client.json run1.txt run2.txt run3.txt
 ```
+
+`/bench_client_check` compares natives that a script could compute itself, such as `Vdist` and `Floor`, with the game's own on thousands of inputs, and tells whether values such as the game timer change within a frame.
 
 ## Contents
 
@@ -127,7 +138,7 @@ python benchmarks/client-chart.py benchmarks/results/mine-client.json run1.txt r
 | [`resources/bench-js`](resources/bench-js) | The JS side. |
 | [`rust`](rust) | The Rust side, the crate `bench-rust`. |
 | [`resources/bench-start-lua`](resources/bench-start-lua), [`resources/bench-start-js`](resources/bench-start-js), [`start-rust`](start-rust) | The small resources that are restarted. |
-| [`client-rust`](client-rust), [`resources/bench-client-js`](resources/bench-client-js) | The client benchmarks: the Rust side, the crate `bench-client-rust`, and the JS side. |
+| [`client-rust`](client-rust), [`resources/bench-client-lua`](resources/bench-client-lua), [`resources/bench-client-js`](resources/bench-client-js) | The client benchmarks: the Rust side, the crate `bench-client-rust`, and the Lua and JS sides. |
 | [`chart.py`](chart.py) | Turns runs into results and charts. |
 | [`client-chart.py`](client-chart.py) | The same for the client benchmarks. |
 | [`results/`](results) | The published results. |

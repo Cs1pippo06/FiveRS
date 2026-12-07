@@ -1,6 +1,6 @@
-//! Writes `sdk/fivers/src/natives/server.rs`, and the Lua names of
-//! `sdk/fivers/src/raw/server.rs`, from the native declarations of the
-//! Cfx.re sources.
+//! Writes `sdk/fivers/src/natives/server.rs` and `client.rs`, and the Lua
+//! names of `sdk/fivers/src/raw/server.rs` and `client.rs`, from the native
+//! declarations of the Cfx.re sources.
 //!
 //! The official codegen (`ext/natives/codegen.lua` of the FiveM sources)
 //! reads the declarations and selects the natives of an API set, as for the
@@ -8,7 +8,8 @@
 //! JSON, which this tool turns into Rust.
 //!
 //! ```text
-//! cargo run -p native-gen                  # write the wrappers
+//! cargo run -p native-gen                  # write the server wrappers
+//! cargo run -p native-gen -- --apiset client  # write the client wrappers
 //! cargo run -p native-gen -- --check       # fail if they are out of date
 //! cargo run -p native-gen -- --json f.json # use JSON printed before
 //! ```
@@ -25,6 +26,7 @@ use std::process::{Command, ExitCode};
 const USAGE: &str = "\
 usage: native-gen [options]
 
+  --apiset SET  the natives to write: server (the default) or client
   --fivem DIR   the FiveM sources (default: external/fivem)
   --game GAME   the game of the natives: gta5 (FiveM, the default) or rdr3
                 (RedM)
@@ -32,12 +34,12 @@ usage: native-gen [options]
                 Windows, lua5.3 elsewhere)
   --json FILE   read the JSON of codegen_out_fivers.lua from FILE instead
                 of running the codegen
-  --out DIR     where to write server.rs (default: sdk/fivers/src/natives)
-  --raw DIR     where to write the server.rs of the Lua names (default:
+  --out DIR     where to write <set>.rs (default: sdk/fivers/src/natives)
+  --raw DIR     where to write the <set>.rs of the Lua names (default:
                 sdk/fivers/src/raw)
   --reference DIR
                 also write the reference pages of the documentation site
-                into DIR (index.md and a page per namespace)
+                into DIR (index.md and a page per namespace); server only
   --check       compare with the files instead of writing them
 ";
 
@@ -68,6 +70,7 @@ impl Game {
 }
 
 struct Options {
+    apiset: String,
     fivem: PathBuf,
     game: Game,
     lua: Option<PathBuf>,
@@ -80,6 +83,7 @@ struct Options {
 
 fn parse_args(root: &Path) -> Result<Options, String> {
     let mut options = Options {
+        apiset: "server".to_string(),
         fivem: root.join("external").join("fivem"),
         game: Game::Gta5,
         lua: None,
@@ -98,6 +102,17 @@ fn parse_args(root: &Path) -> Result<Options, String> {
                 .ok_or_else(|| format!("{arg} needs a value\n\n{USAGE}"))
         };
         match arg.as_str() {
+            "--apiset" => {
+                let set = value()?.to_string_lossy().into_owned();
+                if set != "server" && set != "client" {
+                    return Err(format!(
+                        "unknown API set {set}
+
+{USAGE}"
+                    ));
+                }
+                options.apiset = set;
+            }
             "--fivem" => options.fivem = value()?,
             "--game" => {
                 let name = value()?;
@@ -177,7 +192,10 @@ fn run_codegen(options: &Options, apiset: &str) -> Result<String, String> {
 fn run() -> Result<(), String> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..");
     let options = parse_args(&root)?;
-    let apiset = "server";
+    let apiset = options.apiset.as_str();
+    if apiset == "client" && options.reference.is_some() {
+        return Err("--reference writes the server natives only".to_string());
+    }
 
     let json = match &options.json {
         Some(path) => {
@@ -185,15 +203,20 @@ fn run() -> Result<(), String> {
         }
         None => run_codegen(&options, apiset)?,
     };
-    let doc: gen::Document =
+    let mut doc: gen::Document =
         serde_json::from_str(&json).map_err(|e| format!("the codegen JSON: {e}"))?;
+    gen::resolve_collisions(&mut doc);
     if doc.apiset != apiset {
         return Err(format!("the JSON is for the {} API set", doc.apiset));
     }
     let mut files = vec![
         (
             options.out.join(format!("{apiset}.rs")),
-            gen::generate(&doc)?,
+            if apiset == "client" {
+                gen::generate_client(&doc)?
+            } else {
+                gen::generate(&doc)?
+            },
         ),
         (
             options.raw.join(format!("{apiset}.rs")),

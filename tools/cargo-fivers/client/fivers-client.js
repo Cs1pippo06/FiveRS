@@ -519,7 +519,19 @@
         } finally {
             resultSlots.pop();
             flushOutput();
+            if (resultSlots.length === 0) nextTick();
         }
+    }
+
+    // The game time of the next tick the module needs, from its export
+    // fivers_next_tick: 0 for the next frame, Infinity when nothing waits for
+    // time. Ticks before it are skipped, as the Lua scheduler skips sleeping
+    // threads; events and references still call the module at any time. A
+    // module without the export is ticked every frame.
+    let wakeAt = 0;
+
+    function nextTick() {
+        if (exports !== null && exports.fivers_next_tick) wakeAt = exports.fivers_next_tick();
     }
 
     // Guest functions passed to other runtimes: refs of the JS scheduler,
@@ -740,6 +752,183 @@
         },
     };
 
+    // --- typed natives ---------------------------------------------------------------
+
+    // A module may import natives from `fivers_native`, each named by its hash
+    // and its signature, `<16 hex digits>:<parameters>><result>`:
+    //
+    //   parameters  i  an i32: an int, a bool, an entity or a hash
+    //               f  an f32
+    //               s  a string, as (ptr, len); len -1 is nil
+    //               I  an int out-param, given its initial value
+    //               F  a float out-param, given its initial value
+    //               V  a vector out-param
+    //   result      v  nothing
+    //               i  an i32
+    //               f  an f32
+    //               V  a vector, written to the out area
+    //               s  a string, written at (dst, cap), the last two parameters
+    //
+    // A native with out-params, or with a vector result, takes the address of
+    // its out area last: the vector result first, then each out-param in
+    // order, 4 bytes for an int or a float and 12 for a vector.
+    //
+    // The bridge makes a JS function for each of these imports, with its
+    // types fixed, so a call decodes nothing. A native that fails returns zero
+    // and writes its status to the cell whose address the module's export
+    // fivers_native_status gives, with the message in the return buffer.
+    const SIGNATURE = /^([0-9a-f]{16}):([ifsIFV]*)>([vifVs])$/;
+    const NO_VECTOR = [0, 0, 0];
+    const MAX_OUT_BUFFERS = 8;
+    let statusPtr = 0;
+
+    function nativeFailed(hex, e) {
+        const status = setError(ERR_NATIVE, `native 0x${hex.replace(/^0+(?=.)/, '')}: ${e && e.message ? e.message : e}`);
+        if (statusPtr !== 0) view().setInt32(statusPtr, status, true);
+        return 0;
+    }
+
+    function stringArg(ptr, len) {
+        if (len < 0) return null;
+        refresh();
+        if (ptr + len > memorySize) throw new Error('string outside guest memory');
+        const text = textArg(ptr, len);
+        if (text !== null) return text;
+        const copy = new Uint8Array(len + 1);
+        copy.set(u8.subarray(ptr, ptr + len));
+        return copy;
+    }
+
+    // The source of the function of an import, or null for a name that is not
+    // a signature.
+    //
+    // Out-params go to the game in typed arrays of the function, one each, as
+    // a pointer: the runtime copies them into its isolated area and back, as
+    // it does for Citizen.pointerValue*, with the same sizes (8 bytes for an
+    // int or a float, 24 for a vector), so they stay contiguous there. They
+    // add no value to the result, so the runtime makes no array of results.
+    // The runtime isolates at most 8 such pointers in a call: a native with
+    // more out-params uses Citizen.pointerValue*, as the JS natives do.
+    //
+    // A string result is written at (dst, cap), the last two parameters, when
+    // its UTF-8 fits: the import returns its length, or a length above cap
+    // when it is in the return buffer instead, or -1 for nil.
+    function typedSource(name) {
+        const m = SIGNATURE.exec(name);
+        if (m === null) return null;
+        const hex = m[1], params = m[2], result = m[3];
+        const hi = parseInt(hex.slice(0, 8), 16) | 0, lo = parseInt(hex.slice(8), 16) | 0;
+        const buffers = params.replace(/[^IFV]/g, '').length <= MAX_OUT_BUFFERS;
+        const formals = [], args = [], outs = [];
+        let prelude = '', before = '';
+        for (let k = 0; k < params.length; k++) {
+            const a = `a${k}`, b = `b${k}`;
+            const t = params[k];
+            switch (t) {
+                case 'i': formals.push(a); args.push(a); break;
+                case 'f': formals.push(a); args.push(`fa(${a})`); break;
+                case 's': formals.push(a, `${a}n`); args.push(`sa(${a}, ${a}n)`); break;
+                case 'I': case 'F': case 'V':
+                    if (t !== 'V') formals.push(a);
+                    if (!buffers) {
+                        args.push(t === 'I' ? `C.pointerValueIntInitialized(${a})`
+                            : t === 'F' ? `C.pointerValueFloatInitialized(fa(${a}))` : 'C.pointerValueVector()');
+                        outs.push([t, null]);
+                        break;
+                    }
+                    args.push(b);
+                    outs.push([t, b]);
+                    if (t === 'V') {
+                        prelude += `const ${b} = new Float32Array(6);\n`;
+                        before += `${b}.fill(0);\n`;
+                    } else {
+                        prelude += `const ${b} = new ${t === 'I' ? 'Int32Array' : 'Float32Array'}(2);\n`;
+                        before += `${b}[0] = ${a}; ${b}[1] = 0;\n`;
+                    }
+                    break;
+            }
+        }
+        const area = outs.length > 0 || result === 'V';
+        if (area) formals.push('o');
+        if (result === 's') formals.push('dst', 'cap');
+        if (result !== 'v') args.push('m');
+
+        // The values of the call: the result and, without buffers, the
+        // out-params after it.
+        const count = (buffers ? 0 : outs.length) + (result === 'v' ? 0 : 1);
+        const value = (i) => (count === 1 ? 'r' : `r[${i}]`);
+        const vector = (v, at) => `{ const v = ${v} || Z; d.setFloat32(o + ${at}, v[0] || 0, true); ` +
+            `d.setFloat32(o + ${at + 4}, v[1] || 0, true); d.setFloat32(o + ${at + 8}, v[2] || 0, true); }\n`;
+
+        let body = `if (pending()) flush();\n${before}let r;\n` +
+            `try { r = f(${hi}, ${lo}${args.length ? ', ' + args.join(', ') : ''}); } catch (e) { return nf('${hex}', e); }\n`;
+        let at = 0, index = result === 'v' ? 0 : 1;
+        if (area) body += 'const d = view();\n';
+        if (result === 'V') { body += vector(value(0), 0); at = 12; }
+        for (const [t, b] of outs) {
+            if (b === null) {
+                const v = value(index++);
+                if (t === 'I') body += `d.setInt32(o + ${at}, ${v} === true ? 1 : (${v} | 0), true);\n`;
+                else if (t === 'F') body += `d.setFloat32(o + ${at}, +${v} || 0, true);\n`;
+                else body += vector(v, at);
+            } else if (t === 'I') {
+                body += `d.setInt32(o + ${at}, ${b}[0], true);\n`;
+            } else if (t === 'F') {
+                body += `d.setFloat32(o + ${at}, ${b}[0], true);\n`;
+            } else {
+                body += `d.setFloat32(o + ${at}, ${b}[0], true); d.setFloat32(o + ${at + 4}, ${b}[2], true); ` +
+                    `d.setFloat32(o + ${at + 8}, ${b}[4], true);\n`;
+            }
+            at += t === 'V' ? 12 : 4;
+        }
+        const r0 = value(0);
+        switch (result) {
+            case 'i': body += `return ${r0} === true ? 1 : (${r0} | 0);\n`; break;
+            case 'f': body += `return +${r0} || 0;\n`; break;
+            case 's': body += `const t = ${r0};\nreturn (t === null || t === undefined) ? -1 : wt(String(t), dst, cap);\n`; break;
+        }
+        const meta = { v: null, i: KIND_INT, f: KIND_FLOAT, V: KIND_VECTOR3, s: KIND_STRING }[result];
+        return { formals, prelude, body, meta };
+    }
+
+    // Writes the UTF-8 of a string result at (dst, cap) of guest memory and
+    // returns its length; a string that does not fit goes to the return
+    // buffer, and the length returned is then above cap.
+    function writeGuestText(text, dst, cap) {
+        refresh();
+        if (dst + cap > memorySize) throw new Error('string result outside guest memory');
+        const n = text.length;
+        const out = u8;
+        if (n <= cap) {
+            let i = 0;
+            for (; i < n; i++) {
+                const c = text.charCodeAt(i);
+                if (c >= 0x80) break;
+                out[dst + i] = c;
+            }
+            if (i === n) return n;
+        }
+        const len = setReturnText(text);
+        if (len <= cap) out.set(textBuffer.subarray(0, len), dst);
+        return len;
+    }
+
+    // The imports of `fivers_native` that the module declares.
+    function typedNatives(module) {
+        const natives = {};
+        for (const entry of WebAssembly.Module.imports(module)) {
+            if (entry.module !== 'fivers_native' || entry.kind !== 'function') continue;
+            const source = typedSource(entry.name);
+            if (source === null) throw new Error(`unknown native import ${entry.name}`);
+            const make = new Function('f', 'fa', 'sa', 'C', 'nf', 'view', 'wt', 'm', 'Z', 'pending', 'flush',
+                `${source.prelude}return function (${source.formals.join(', ')}) {\n${source.body}};`);
+            natives[entry.name] = make(invokeNativeByHash, floatArg, stringArg, Citizen, nativeFailed, view,
+                writeGuestText, source.meta === null ? undefined : resultMeta[source.meta], NO_VECTOR,
+                () => outputPending, flushOutput);
+        }
+        return natives;
+    }
+
     // --- start ---------------------------------------------------------------------
 
     function start() {
@@ -759,8 +948,10 @@
             print(`^3${resourceName}: natives are called without the hash splitter (${e && e.message ? e.message : e})^7
 `);
         }
+        const natives = typedNatives(module);
         const imports = (invoke) => ({
             fivers: invoke ? Object.assign({}, fivers, { invoke }) : fivers,
+            fivers_native: natives,
             wasi_snapshot_preview1: wasiImports,
         });
         let instance;
@@ -774,6 +965,7 @@
 
         exports = instance.exports;
         memory = exports.memory;
+        if (exports.fivers_native_status) statusPtr = exports.fivers_native_status() >>> 0;
 
         const version = exports.fivers_abi_version();
         const major = version >>> 16, minor = version & 0xffff;
@@ -784,6 +976,7 @@
         // The runtime takes its tick, event and ref routines only once, and
         // the JS scheduler has taken them: the bridge goes through its hooks.
         setTick(() => {
+            if (wakeAt === Infinity || (wakeAt > 0 && GetGameTimer() < wakeAt)) return;
             callGuest('fivers_on_tick', () => exports.fivers_on_tick());
         });
 

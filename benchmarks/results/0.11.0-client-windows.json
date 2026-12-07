@@ -1,0 +1,56 @@
+{
+  "setup": "FiveRS 0.11.0 in FiveM on Windows, median of 3 runs",
+  "runs": 3,
+  "results": {
+    "script": {
+      "lua": 4499,
+      "js": 3264,
+      "rust": 3198
+    },
+    "sort": {
+      "lua": 219809,
+      "js": 165472,
+      "rust": 10142
+    },
+    "string": {
+      "lua": 26216,
+      "js": 1062,
+      "rust": 2241
+    },
+    "timer": {
+      "lua": 202,
+      "js": 238,
+      "rust": 1
+    },
+    "hash": {
+      "lua": 161,
+      "js": 443,
+      "rust": 7
+    },
+    "void": {
+      "lua": 248,
+      "js": 248,
+      "rust": 244
+    },
+    "coords": {
+      "lua": 304,
+      "js": 806,
+      "rust": 810
+    },
+    "ground": {
+      "lua": 8399,
+      "js": 8627,
+      "rust": 8334
+    },
+    "name": {
+      "lua": 562,
+      "js": 656,
+      "rust": 28
+    },
+    "distance": {
+      "lua": 232,
+      "js": 291,
+      "rust": 1
+    }
+  }
+}

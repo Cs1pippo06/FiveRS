@@ -41,6 +41,10 @@ The same operations, written in Lua, JS and Rust and timed in turns on the same 
 
 [FiveRS oxmysql](oxmysql/README.md), in [`oxmysql/`](oxmysql), is a drop-in replacement of oxmysql written with FiveRS: the same exports, the same `MySQL` Lua library and the same results, byte for byte. On the same server and database it runs **2 to 5 times more queries per second**, answers a query in **0.15 ms instead of 1.5 ms**, and the server uses **2.6 times less CPU** and **2.7 times less memory**.
 
+### On the game client
+
+[Client scripts](docs/client/bridge.md), a preview, run an interaction loop **1.4 times faster than Lua** and script logic **12 to 22 times faster**; natives that do work in the game cost the same. One kind of call is slower: a native that returns a vector, such as `GetEntityCoords`, costs **2.7 times more than in Lua**. On the client the module runs inside the game's JS runtime, which makes a new JS array for every vector result, where Lua puts three numbers on its stack; JS scripts pay the same, and no script can avoid it without a change to FiveM itself. [Why some calls are slower than Lua](docs/client/bridge.md#why-some-calls-are-slower-than-lua) explains it.
+
 The resources, the full results, the client measurements and how to measure them on your own server are in [`benchmarks/`](benchmarks/README.md) and [Performance](docs/performance.md).
 
 ## How it works

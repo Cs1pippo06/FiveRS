@@ -271,6 +271,14 @@ mod exports {
         enter(|| events::dispatch(&name, payload, &source));
     }
 
+    /// When the script next needs a tick, in game time: see
+    /// `executor::next_tick_at`. The client bridge skips the ticks before
+    /// it, as the Lua scheduler skips its sleeping threads.
+    #[no_mangle]
+    pub extern "C" fn fivers_next_tick() -> f64 {
+        executor::next_tick_at()
+    }
+
     #[no_mangle]
     pub extern "C" fn fivers_on_tick() {
         // Ticks only come from the top of the host's stack: calls that a

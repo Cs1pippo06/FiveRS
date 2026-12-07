@@ -110,23 +110,31 @@ The resources and the steps to run this benchmark on your server are in [`bench/
 
 ## The game client
 
-Client scripts run in the game's JS runtime through the [client bridge](client/bridge.md), a preview in 0.10. Time per call in FiveM on Windows, the median of three runs:
+Client scripts run in the game's JS runtime through the [client bridge](client/bridge.md), a preview. Time per call in FiveM on Windows, the median of three runs in one session:
 
-![FiveRS on the game client: time per call of JS and Rust](../benchmarks/results/0.10.0-client-windows-light.svg#gh-light-mode-only)
-![FiveRS on the game client: time per call of JS and Rust](../benchmarks/results/0.10.0-client-windows-dark.svg#gh-dark-mode-only)
+![FiveRS on the game client: time per call of Lua, JS and Rust](../benchmarks/results/0.11.0-client-windows-light.svg#gh-light-mode-only)
+![FiveRS on the game client: time per call of Lua, JS and Rust](../benchmarks/results/0.11.0-client-windows-dark.svg#gh-dark-mode-only)
 
-| Operation | JS | Rust | Rust compared with JS |
-|---|---:|---:|---|
-| Sort 1000 numbers | 168 µs | **10.3 µs** | 16.4× faster |
-| Build a string of 100 numbers | **1.06 µs** | 2.27 µs | 2.1× slower |
-| `GetGameTimer` | **250 ns** | 354 ns | 1.4× slower |
-| `GetHashKey('adder')` | **463 ns** | 638 ns | 1.4× slower |
-| `DisableControlAction`, no result | **252 ns** | 402 ns | 1.6× slower |
-| `GetEntityCoords`, a vector | **778 ns** | 948 ns | 1.2× slower |
-| `GetGroundZFor_3dCoord`, an out-parameter | 8.66 µs | 8.79 µs | level |
-| `GetCurrentResourceName`, a string back | **696 ns** | 1.07 µs | 1.5× slower |
+| Operation | Lua | JS | Rust | Rust compared with Lua |
+|---|---:|---:|---:|---|
+| Interaction loop, 50 points | 4.50 µs | 3.26 µs | **3.20 µs** | 1.4× faster |
+| Sort 1000 numbers | 220 µs | 165 µs | **10.1 µs** | 21.7× faster |
+| Build a string of 100 numbers | 26.2 µs | **1.06 µs** | 2.24 µs | 11.7× faster |
+| `GetGameTimer` * | 202 ns | 238 ns | **1 ns** | 202× faster |
+| `GetHashKey('adder')` * | 161 ns | 443 ns | **7 ns** | 23× faster |
+| `DisableControlAction`, no result | 248 ns | 248 ns | 244 ns | level |
+| `GetEntityCoords`, a vector | **304 ns** | 806 ns | 810 ns | 2.7× slower |
+| `GetGroundZFor_3dCoord`, an out-parameter | 8.40 µs | 8.63 µs | 8.33 µs | level |
+| `GetCurrentResourceName`, a string back * | 562 ns | 656 ns | **28 ns** | 20× faster |
+| `GetDistanceBetweenCoords` * | 232 ns | 291 ns | **1 ns** | 232× faster |
 
-On the client, Rust is 16 times faster than JS on script logic, and a native call costs 0.1 to 0.4 µs more, because it crosses from WebAssembly into JS before reaching the game. Natives that do real work in the game cost the same. The bridge became about three times faster during 0.10: `GetHashKey` went from 1.4 to 2 µs to 0.64 µs.
+\* The generated natives give these values without calling the game, with the same result.
+
+On the client, Rust runs an interaction loop 1.4 times faster than Lua, script logic 12 to 22 times faster, and natives that do work in the game at the same speed. Natives that a script can answer itself, such as the game timer within a frame or a distance, cost nothing.
+
+### Why a vector is slower than in Lua
+
+`GetEntityCoords` costs 2.7 times more than in Lua. The game cannot run WebAssembly on the client, so the module runs inside the game's JS runtime, and that runtime makes a new JS array for every native that returns a vector, where the Lua runtime puts three numbers on its stack. A JS script pays the same; the bridge cannot ask for the result in another form, and the ways around it either give a different value or need a change to FiveM itself. [Client scripts](client/bridge.md#why-some-calls-are-slower-than-lua) has the details, and why building a string is faster in JS.
 
 ## Measure it yourself
 
@@ -134,6 +142,6 @@ Absolute times depend on the machine: compare the runtimes with each other, on t
 
 - **Server runtime**: the resources are in [`benchmarks/`](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks). Build the two Rust resources with `cargo fivers build`, copy the Lua and JS ones, `ensure` them, and start the server: the table appears on the console after about half a minute, and `fivers_bench` runs it again.
 - **oxmysql**: see [`bench/`](https://github.com/Cs1pippo06/FiveRS/tree/main/oxmysql/bench) in the oxmysql folder.
-- **Client**: build [`benchmarks/client-rust`](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks/client-rust), `ensure` it with [`bench-client-js`](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks/resources/bench-client-js), and type `/bench_client_rust` and `/bench_client_js` in the F8 console.
+- **Client**: build [`benchmarks/client-rust`](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks/client-rust), `ensure` it with [`bench-client-lua`](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks/resources/bench-client-lua) and [`bench-client-js`](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks/resources/bench-client-js), and type `/bench_client_lua`, `/bench_client_js` and `/bench_client_rust` in the F8 console.
 
 The [benchmarks README](https://github.com/Cs1pippo06/FiveRS/tree/main/benchmarks) has the steps and the scripts that draw these charts from your own runs.

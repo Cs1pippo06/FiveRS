@@ -72,7 +72,7 @@ const KEYWORDS: &[&str] = &[
 ];
 
 /// Names the generated bodies use for their own locals.
-const LOCALS: &[&str] = &["results"];
+const LOCALS: &[&str] = &["results", "out_area", "text_area", "ret_value"];
 
 fn not_keyword(name: String) -> String {
     if KEYWORDS.contains(&name.as_str()) || LOCALS.contains(&name.as_str()) {
@@ -166,6 +166,8 @@ enum In {
     Bytes,
     Func,
     Object,
+    /// A vector, given to the native as its three floats.
+    Vector3,
 }
 
 /// Out-param types.
@@ -294,6 +296,7 @@ fn in_type(native: &Native, arg: &Argument) -> Result<In, String> {
         (_, "string") => In::Str,
         (_, "func") => In::Func,
         (_, "object") => In::Object,
+        (_, "vector3") => In::Vector3,
         (_, other) => {
             return Err(format!(
                 "{}: unsupported argument type {other} ({})",
@@ -452,6 +455,10 @@ fn wrapper(native: &Native) -> Result<Wrapper, String> {
                         chain.push(format!(".int({name}.len() as i64)"));
                         "&(impl Serialize + ?Sized)"
                     }
+                    In::Vector3 => {
+                        chain.push(format!(".vector3({name})"));
+                        "Vector3"
+                    }
                 };
                 params.push(format!("{name}: {param_ty}"));
             }
@@ -579,16 +586,28 @@ fn wrapper(native: &Native) -> Result<Wrapper, String> {
     Ok(Wrapper { rust, code })
 }
 
-/// The module of one API set.
-pub fn generate(doc: &Document) -> Result<String, String> {
-    let mut wrappers = doc
+/// Natives whose name, once its leading underscores are dropped, is the name
+/// of another native, such as `_GET_PED_EYE_COLOR` of the game and
+/// `GET_PED_EYE_COLOR` of Cfx.re, are named by their hash instead: the
+/// Lua output defines both under one name, and which one wins depends on
+/// the order of its sort. The native whose name has no underscore keeps it.
+pub fn resolve_collisions(doc: &mut Document) {
+    let plain: HashSet<String> = doc
         .natives
         .iter()
-        .map(wrapper)
-        .collect::<Result<Vec<_>, _>>()?;
-    wrappers.sort_by(|a, b| a.rust.cmp(&b.rust));
+        .filter(|n| !n.name.starts_with('_'))
+        .flat_map(|n| std::iter::once(&n.name).chain(&n.aliases))
+        .map(|n| function_name(n))
+        .collect();
+    for native in &mut doc.natives {
+        if native.name.starts_with('_') && plain.contains(&function_name(&native.name)) {
+            native.name = native.hash.clone();
+        }
+    }
+}
 
-    // Every name must be unique once leading underscores are dropped.
+/// Every name must be unique once leading underscores are dropped.
+fn check_unique(doc: &Document) -> Result<(), String> {
     let mut seen = BTreeMap::new();
     for native in &doc.natives {
         let names = std::iter::once(&native.name).chain(&native.aliases);
@@ -603,6 +622,19 @@ pub fn generate(doc: &Document) -> Result<String, String> {
             }
         }
     }
+    Ok(())
+}
+
+/// The module of one API set.
+pub fn generate(doc: &Document) -> Result<String, String> {
+    let mut wrappers = doc
+        .natives
+        .iter()
+        .map(wrapper)
+        .collect::<Result<Vec<_>, _>>()?;
+    wrappers.sort_by(|a, b| a.rust.cmp(&b.rust));
+
+    check_unique(doc)?;
 
     let mut out = String::new();
     let _ = writeln!(
@@ -868,6 +900,459 @@ pub fn category(name: &str) -> &'static str {
         .map_or("Server", |(_, category)| category)
 }
 
+// --- client natives -----------------------------------------------------------
+
+/// Bytes of the stack buffer that a typed string result is written to; a
+/// longer string comes through the return buffer.
+const TEXT_CAP: usize = 256;
+
+/// One import of the `fivers_native` module of the client bridge.
+struct Import {
+    /// The Rust name of the import, `n_<hash>`.
+    rust: String,
+    /// The import name: `<16 hex digits>:<parameters>><result>`.
+    name: String,
+    params: Vec<&'static str>,
+    ret: Option<&'static str>,
+}
+
+/// A client native as a typed import of the client bridge, or `None` for a
+/// native whose types the bridge does not pass: it then goes through
+/// `NativeCall` like a server native. See `typedSource` in
+/// tools/cargo-fivers/client/fivers-client.js for the signatures.
+fn typed_wrapper(native: &Native) -> Result<Option<(Wrapper, Option<Import>)>, String> {
+    let hash = parse_hash(native)?;
+    let ret = Ret::of(native)?;
+    let result = match ret {
+        Ret::Void => 'v',
+        Ret::Int | Ret::Hash | Ret::Bool => 'i',
+        Ret::Float => 'f',
+        Ret::Vector3 => 'V',
+        Ret::String => 's',
+        Ret::Long | Ret::Object => return Ok(None),
+    };
+    let slots = slots(native)?;
+    let rust = function_name(&native.name);
+    let pascal = pascal_name(&native.name);
+
+    let mut signature = String::new();
+    let mut params = Vec::new();
+    let mut names = Vec::new();
+    let mut bindings = Vec::new();
+    let mut args = Vec::new();
+    let mut ext = Vec::new();
+    // The out-params and the word of the out area each starts at.
+    let mut outs = Vec::new();
+    let mut words = if ret == Ret::Vector3 { 3 } else { 0 };
+
+    for slot in &slots {
+        match slot {
+            Slot::In { name, ty } => {
+                names.push(name.clone());
+                let param_ty = match ty {
+                    In::Int => {
+                        signature.push('i');
+                        args.push(name.clone());
+                        ext.push("i32");
+                        "i32"
+                    }
+                    In::Hash => {
+                        signature.push('i');
+                        args.push(format!("{name}.to_hash() as i32"));
+                        ext.push("i32");
+                        "impl HashArg"
+                    }
+                    In::Entity => {
+                        signature.push('i');
+                        args.push(format!("{name}.to_handle()"));
+                        ext.push("i32");
+                        "impl EntityArg"
+                    }
+                    In::Bool => {
+                        signature.push('i');
+                        args.push(format!("i32::from({name})"));
+                        ext.push("i32");
+                        "bool"
+                    }
+                    In::Float => {
+                        signature.push('f');
+                        args.push(name.clone());
+                        ext.push("f32");
+                        "f32"
+                    }
+                    In::Str => {
+                        signature.push('s');
+                        bindings.push(format!("let {name} = {name}.to_str_arg();"));
+                        bindings.push(format!("let {name}_ = typed_str({name}.as_deref());"));
+                        args.push(format!("{name}_.0"));
+                        args.push(format!("{name}_.1"));
+                        ext.push("*const u8");
+                        ext.push("i32");
+                        "impl StrArg"
+                    }
+                    In::Bytes | In::Func | In::Object | In::Vector3 => return Ok(None),
+                };
+                params.push(format!("{name}: {param_ty}"));
+            }
+            Slot::InOut { name, ty } => {
+                names.push(name.clone());
+                params.push(format!("{name}: {}", ty.rust_type()));
+                args.push(name.clone());
+                if *ty == Out::Float {
+                    signature.push('F');
+                    ext.push("f32");
+                } else {
+                    signature.push('I');
+                    ext.push("i32");
+                }
+                outs.push((*ty, words));
+                words += 1;
+            }
+            Slot::Out { ty } => {
+                match ty {
+                    Out::Float => {
+                        signature.push('F');
+                        args.push("0.0".to_string());
+                        ext.push("f32");
+                    }
+                    Out::Int | Out::Bool => {
+                        signature.push('I');
+                        args.push("0".to_string());
+                        ext.push("i32");
+                    }
+                    Out::Vector => signature.push('V'),
+                }
+                outs.push((*ty, words));
+                words += if *ty == Out::Vector { 3 } else { 1 };
+            }
+            Slot::Length => return Ok(None),
+        }
+    }
+    if words > 0 {
+        args.push("out_area.as_mut_ptr()".to_string());
+        ext.push("*mut u32");
+    }
+    if ret == Ret::String {
+        args.push("text_area.as_mut_ptr()".to_string());
+        args.push(format!("{TEXT_CAP}"));
+        ext.push("*mut u8");
+        ext.push("i32");
+    }
+
+    let import = Import {
+        rust: format!("n_{hash:016x}"),
+        name: format!("{hash:016x}:{signature}>{result}"),
+        params: ext,
+        ret: match result {
+            'i' | 's' => Some("i32"),
+            'f' => Some("f32"),
+            _ => None,
+        },
+    };
+
+    let mut values = Vec::new();
+    let mut types = Vec::new();
+    let primary = match ret {
+        Ret::Int | Ret::Float => Some("ret_value".to_string()),
+        Ret::Hash => Some("ret_value as u32".to_string()),
+        Ret::Bool => Some("ret_value != 0".to_string()),
+        Ret::Vector3 => Some("typed_vector(&out_area, 0)".to_string()),
+        Ret::String => Some("typed_text(ret_value, &text_area)".to_string()),
+        _ => None,
+    };
+    if let (Some(value), Some(ty)) = (primary, ret.rust_type()) {
+        values.push(value);
+        types.push(ty.to_string());
+    }
+    for (ty, word) in &outs {
+        values.push(match ty {
+            Out::Int => format!("out_area[{word}] as i32"),
+            Out::Bool => format!("out_area[{word}] != 0"),
+            Out::Float => format!("f32::from_bits(out_area[{word}])"),
+            Out::Vector => format!("typed_vector(&out_area, {word})"),
+        });
+        types.push(ty.rust_type().to_string());
+    }
+    let (ret_ty, ret_expr) = match values.len() {
+        0 => ("()".to_string(), "()".to_string()),
+        1 => (types[0].clone(), values[0].clone()),
+        _ => (
+            format!("({})", types.join(", ")),
+            format!("({})", values.join(", ")),
+        ),
+    };
+
+    // The body of the `try_` function.
+    let mut body = String::new();
+    for binding in &bindings {
+        let _ = writeln!(body, "    {binding}");
+    }
+    if words > 0 {
+        let _ = writeln!(body, "    let mut out_area = [0u32; {words}];");
+    }
+    if ret == Ret::String {
+        let _ = writeln!(body, "    let mut text_area = [0u8; {TEXT_CAP}];");
+    }
+    let call = format!("unsafe {{ ffi::{}({}) }}", import.rust, args.join(", "));
+    if result == 'v' || result == 'V' {
+        let _ = writeln!(
+            body,
+            "    // SAFETY: the bridge writes only the out area it is given."
+        );
+        let _ = writeln!(body, "    {call};");
+    } else {
+        let _ = writeln!(
+            body,
+            "    // SAFETY: the bridge writes only the areas it is given."
+        );
+        let _ = writeln!(body, "    let ret_value = {call};");
+    }
+    let _ = writeln!(body, "    typed_status()?;");
+    let _ = writeln!(body, "    Ok({ret_expr})");
+
+    let names = names.join(", ");
+    // A native computed in Rust imports nothing.
+    let mut import = Some(import);
+    let body = match client_override(native, &names) {
+        Some(Override::Body(code)) => {
+            import = None;
+            code
+        }
+        Some(Override::Cached(cache)) => {
+            let inner: String = body.lines().map(|line| format!("    {line}\n")).collect();
+            format!("    {cache}|| {{\n{inner}    }})\n")
+        }
+        None => body,
+    };
+
+    let mut code = String::new();
+    let w = &mut code;
+    let digits = native
+        .hash
+        .trim_start_matches("0x")
+        .trim_start_matches("0X")
+        .to_ascii_uppercase();
+    let _ = writeln!(
+        w,
+        "/// `{pascal}` in Lua: see its [documentation](https://docs.fivem.net/natives/?_0x{digits}).\n///"
+    );
+    let _ = writeln!(
+        w,
+        "/// Native `{}` (`0x{hash:X}`). Panics if the native fails, as Lua\n\
+         /// raises an error; [`try_{rust}`] returns the error instead.",
+        native.name
+    );
+    if let Some(note) = override_note(native) {
+        let _ = writeln!(w, "///\n/// {note}");
+    }
+    let _ = writeln!(w, "#[doc(alias = \"{pascal}\")]");
+    let _ = writeln!(w, "#[doc(alias = \"{}\")]", native.name);
+    let _ = writeln!(w, "#[track_caller]\n#[inline]");
+    let params = params.join(", ");
+    let arrow = if ret_ty == "()" {
+        String::new()
+    } else {
+        format!(" -> {ret_ty}")
+    };
+    let _ = writeln!(w, "pub fn {rust}({params}){arrow} {{");
+    let _ = writeln!(w, "    ok(try_{rust}({names}))");
+    let _ = writeln!(w, "}}\n");
+    let _ = writeln!(
+        w,
+        "/// Like [`{rust}`], but returns the error instead of panicking."
+    );
+    let _ = writeln!(w, "#[doc(alias = \"{pascal}\")]\n#[inline]");
+    let _ = writeln!(w, "pub fn try_{rust}({params}) -> Result<{ret_ty}> {{");
+    w.push_str(&body);
+    let _ = writeln!(w, "}}\n");
+    for alias in &native.aliases {
+        let alias_rust = function_name(alias);
+        if alias_rust == rust {
+            continue;
+        }
+        let _ = writeln!(
+            w,
+            "#[doc(hidden)]\npub use self::{rust} as {alias_rust};\n\
+             #[doc(hidden)]\npub use self::try_{rust} as try_{alias_rust};\n"
+        );
+    }
+
+    Ok(Some((Wrapper { rust, code }, import)))
+}
+
+/// How a client native is computed differently from a call of the game.
+enum Override {
+    /// The whole body of the `try_` function.
+    Body(String),
+    /// The typed call, made once and kept: the start of the call of the
+    /// function of the crate that keeps it, up to its closure.
+    Cached(&'static str),
+}
+
+/// Natives whose value the client gives without calling the game, as the
+/// Lua runtime does, or that cannot change. `names` are the parameters.
+///
+/// The math natives here give the same bits as the game's on thousands of
+/// inputs, which `/bench_client_check` of benchmarks/client-rust compares in
+/// the game; `POW`, `SIN` and the like differ in the last bit and stay calls
+/// of the game.
+fn client_override(native: &Native, names: &str) -> Option<Override> {
+    let body = |code: String| Some(Override::Body(format!("    Ok({code})\n")));
+    match native.name.as_str() {
+        // Lua_GetHashKey of citizen-scripting-lua hashes the name itself.
+        "GET_HASH_KEY" => Some(Override::Body(format!(
+            "    let {names} = {names}.to_str_arg();\n    \
+             Ok(crate::native::lua_hash_key({names}.as_deref()) as u32)\n"
+        ))),
+        // The resource of the script's runtime, which is always this one.
+        "GET_CURRENT_RESOURCE_NAME" => {
+            Some(Override::Cached("crate::native::cached_resource_name("))
+        }
+        // Values that stand still within a frame.
+        "GET_GAME_TIMER" => Some(Override::Cached("crate::native::frame_cached(0, ")),
+        "GET_FRAME_COUNT" => Some(Override::Cached("crate::native::frame_cached(1, ")),
+        "GET_FRAME_TIME" => Some(Override::Cached("crate::native::frame_cached(2, ")),
+        "GET_NETWORK_TIME" => Some(Override::Cached("crate::native::frame_cached(3, ")),
+        "VDIST" => body(format!("crate::native::math::vdist2({names}).sqrt()")),
+        "VDIST2" => body(format!("crate::native::math::vdist2({names})")),
+        "VMAG" => body(format!("crate::native::math::vmag2({names}).sqrt()")),
+        "VMAG2" => body(format!("crate::native::math::vmag2({names})")),
+        "GET_DISTANCE_BETWEEN_COORDS" => body(format!("crate::native::math::distance({names})")),
+        "ABSF" => body(format!("{names}.abs()")),
+        "ABSI" => body(format!("{names}.wrapping_abs()")),
+        "SQRT" => body(format!("crate::native::math::sqrt({names})")),
+        "TO_FLOAT" => body(format!("{names} as f32")),
+        "FLOOR" => body(format!("crate::native::math::to_int({names}.floor())")),
+        "CEIL" => body(format!("crate::native::math::to_int({names}.ceil())")),
+        "ROUND" => body(format!("crate::native::math::round({names})")),
+        "SHIFT_LEFT" => {
+            let (value, shift) = names.split_once(", ")?;
+            body(format!("{value}.wrapping_shl({shift} as u32)"))
+        }
+        // An arithmetic shift, as `>>` of a signed int in C++.
+        "SHIFT_RIGHT" => {
+            let (value, shift) = names.split_once(", ")?;
+            body(format!("{value}.wrapping_shr({shift} as u32)"))
+        }
+        _ => None,
+    }
+}
+
+/// The line of documentation of an [`Override`].
+fn override_note(native: &Native) -> Option<&'static str> {
+    match native.name.as_str() {
+        "GET_HASH_KEY" => Some(
+            "Computed in Rust, as the Lua runtime computes it, without calling the game.",
+        ),
+        "GET_CURRENT_RESOURCE_NAME" => Some(
+            "Asked once: the script's resource does not change, so later calls return the same name.",
+        ),
+        "GET_GAME_TIMER" | "GET_FRAME_COUNT" | "GET_FRAME_TIME" | "GET_NETWORK_TIME" => Some(
+            "Asked once per call into the script: the value stands still within a frame of the game.",
+        ),
+        "VDIST" | "VDIST2" | "VMAG" | "VMAG2" | "GET_DISTANCE_BETWEEN_COORDS" | "ABSF" | "ABSI"
+        | "SQRT" | "TO_FLOAT" | "FLOOR" | "CEIL" | "ROUND" | "SHIFT_LEFT" | "SHIFT_RIGHT" => Some(
+            "Computed in Rust, without calling the game, with the same result as the game's.",
+        ),
+        _ => None,
+    }
+}
+
+/// The module of the `client` API set: typed imports of the client bridge,
+/// with `NativeCall` for the natives it does not type.
+pub fn generate_client(doc: &Document) -> Result<String, String> {
+    let mut wrappers = Vec::new();
+    let mut imports = BTreeMap::new();
+    for native in &doc.natives {
+        match typed_wrapper(native)? {
+            Some((wrapper, import)) => {
+                wrappers.push(wrapper);
+                if let Some(import) = import {
+                    imports.insert(import.rust.clone(), import);
+                }
+            }
+            None => wrappers.push(wrapper(native)?),
+        }
+    }
+    wrappers.sort_by(|a, b| a.rust.cmp(&b.rust));
+    check_unique(doc)?;
+
+    let mut out = String::new();
+    let _ = writeln!(
+        out,
+        "//! Natives of the `{apiset}` API set.\n\
+         //!\n\
+         //! Written by `native-gen` (tools/native-gen) from the Cfx.re native\n\
+         //! declarations. Do not edit: run the generator again.\n\
+         //!\n\
+         //! Each native has a function that panics if the native fails, as Lua\n\
+         //! raises an error, and a `try_` function that returns the error. The\n\
+         //! parameters and results are those of the Lua functions; the Lua name\n\
+         //! of each function is a search alias of the documentation, and each\n\
+         //! function links to the official documentation of its native.\n\
+         //!\n\
+         //! Most natives are typed imports of the client bridge, one per native\n\
+         //! that the script uses; the others go through\n\
+         //! [`NativeCall`](crate::native::NativeCall).\n\
+         \n\
+         #![allow(clippy::too_many_arguments, clippy::needless_borrow, clippy::type_complexity)]\n\
+         \n\
+         #[allow(unused_imports)]\n\
+         use serde::{{de::DeserializeOwned, Serialize}};\n\
+         \n\
+         use super::ok;\n\
+         use crate::args::{{EntityArg, FuncArg, HashArg, StrArg}};\n\
+         use crate::error::Result;\n\
+         #[allow(unused_imports)]\n\
+         use crate::msgpack;\n\
+         use crate::native::{{typed_status, typed_str, typed_text, typed_vector, NativeCall, ResultKind}};\n\
+         use crate::types::Vector3;\n",
+        apiset = doc.apiset
+    );
+    for wrapper in &wrappers {
+        out.push('\n');
+        out.push_str(wrapper.code.trim_end());
+        out.push('\n');
+    }
+
+    // The imports, in a module of their own: a function of the extern block
+    // on wasm, a stub that fails elsewhere.
+    out.push_str(
+        "\n/// The typed imports of the client bridge.\n\
+         mod ffi {\n\
+         \x20   macro_rules! typed_natives {\n\
+         \x20       ($($name:ident = $import:literal ($($ty:ty),*) $(-> $ret:ty)?;)*) => {\n\
+         \x20           #[cfg(target_arch = \"wasm32\")]\n\
+         \x20           #[link(wasm_import_module = \"fivers_native\")]\n\
+         \x20           unsafe extern \"C\" {\n\
+         \x20               $(#[link_name = $import] pub(super) fn $name($(_: $ty),*) $(-> $ret)?;)*\n\
+         \x20           }\n\
+         \x20           $(\n\
+         \x20               #[cfg(not(target_arch = \"wasm32\"))]\n\
+         \x20               #[allow(clippy::too_many_arguments)]\n\
+         \x20               pub(super) unsafe fn $name($(_: $ty),*) $(-> $ret)? {\n\
+         \x20                   crate::native::typed_unavailable()\n\
+         \x20               }\n\
+         \x20           )*\n\
+         \x20       };\n\
+         \x20   }\n\
+         \n\
+         \x20   typed_natives! {\n",
+    );
+    for import in imports.values() {
+        let ret = import.ret.map(|r| format!(" -> {r}")).unwrap_or_default();
+        let _ = writeln!(
+            out,
+            "        {} = \"{}\" ({}){ret};",
+            import.rust,
+            import.name,
+            import.params.join(", ")
+        );
+    }
+    out.push_str("    }\n}\n");
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -892,6 +1377,74 @@ mod tests {
         assert_eq!(param_name("type"), "type_");
         assert_eq!(param_name("self"), "self_");
         assert_eq!(param_name("results"), "results_");
+    }
+
+    #[test]
+    fn client_natives_are_typed_imports() {
+        let mut doc = document(
+            r#"{"apiset":"client","natives":[
+            {"name":"GET_ENTITY_COORDS","hash":"0x3FEF770D40960D5A","arguments":[
+                {"argName":"entity","name":"Entity","nativeType":"int"},
+                {"argName":"alive","name":"BOOL","nativeType":"bool"}],
+             "returns":{"name":"Vector3","nativeType":"vector3"}},
+            {"name":"GET_GROUND_Z_FOR_3D_COORD","hash":"0xC906A7DAB05C8D2B","arguments":[
+                {"argName":"x","name":"float","nativeType":"float"},
+                {"argName":"y","name":"float","nativeType":"float"},
+                {"argName":"z","name":"float","nativeType":"float"},
+                {"argName":"groundZ","name":"float","nativeType":"float","pointer":true},
+                {"argName":"includeWater","name":"BOOL","nativeType":"bool"}],
+             "returns":{"name":"BOOL","nativeType":"bool"}},
+            {"name":"GET_PLAYER_NAME","hash":"0x6D0DE6A7B5DA71F8","arguments":[
+                {"argName":"player","name":"Player","nativeType":"int"}],
+             "returns":{"name":"charPtr","nativeType":"string"}},
+            {"name":"GET_HASH_KEY","hash":"0xD24D37CC275948CC","arguments":[
+                {"argName":"string","name":"charPtr","nativeType":"string"}],
+             "returns":{"name":"Hash","nativeType":"int"}},
+            {"name":"REGISTER_COMMAND","hash":"0x5FA79B0F","arguments":[
+                {"argName":"commandName","name":"charPtr","nativeType":"string"},
+                {"argName":"handler","name":"func","nativeType":"func"},
+                {"argName":"restricted","name":"BOOL","nativeType":"bool"}]},
+            {"name":"GET_PED_EYE_COLOR","hash":"0xA47B860F","arguments":[
+                {"argName":"ped","name":"Ped","nativeType":"int"}],
+             "returns":{"name":"int","nativeType":"int"}},
+            {"name":"_GET_PED_EYE_COLOR","hash":"0x76BBA2CEE66D47E9","arguments":[
+                {"argName":"ped","name":"Ped","nativeType":"int"}],
+             "returns":{"name":"int","nativeType":"int"}}
+            ]}"#,
+        );
+        assert!(check_unique(&doc).is_err());
+        resolve_collisions(&mut doc);
+        let code = generate_client(&doc).unwrap();
+
+        // A vector result in the out area.
+        assert!(
+            code.contains("n_3fef770d40960d5a = \"3fef770d40960d5a:ii>V\" (i32, i32, *mut u32);")
+        );
+        assert!(code.contains(
+            "unsafe { ffi::n_3fef770d40960d5a(entity.to_handle(), i32::from(alive), out_area.as_mut_ptr()) };"
+        ));
+        assert!(code.contains("Ok(typed_vector(&out_area, 0))"));
+
+        // An out-parameter after the parameters, read from the out area.
+        assert!(code
+            .contains("\"c906a7dab05c8d2b:fffFi>i\" (f32, f32, f32, f32, i32, *mut u32) -> i32;"));
+        assert!(code.contains("Ok((ret_value != 0, f32::from_bits(out_area[0])))"));
+
+        // A string result written to the stack, or to the return buffer.
+        assert!(code.contains("\"6d0de6a7b5da71f8:i>s\" (i32, *mut u8, i32) -> i32;"));
+        assert!(code.contains("Ok(typed_text(ret_value, &text_area))"));
+
+        // Computed in Rust: no import.
+        assert!(code.contains("Ok(crate::native::lua_hash_key(string.as_deref()) as u32)"));
+        assert!(!code.contains("d24d37cc275948cc:"));
+
+        // A function reference goes through NativeCall.
+        assert!(code.contains("pub fn try_register_command("));
+        assert!(code.contains(".invoke(0x5FA79B0F, ResultKind::Void)?;"));
+
+        // The plain name stays with the native that has it.
+        assert!(code.contains("pub fn get_ped_eye_color(ped: impl EntityArg) -> i32 {"));
+        assert!(code.contains("pub fn n_0x76bba2cee66d47e9(ped: impl EntityArg) -> i32 {"));
     }
 
     #[test]

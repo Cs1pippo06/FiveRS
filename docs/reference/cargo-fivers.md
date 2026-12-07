@@ -15,7 +15,7 @@ It is a Cargo subcommand, so `cargo fivers <command>` and `cargo-fivers <command
 ## `cargo fivers new`
 
 ```text
-cargo fivers new <path> [--name NAME] [--sdk-path DIR]
+cargo fivers new <path> [--name NAME] [--sdk-path DIR] [--client]
 ```
 
 Creates a script crate in the directory `<path>`, which must not exist or be empty: `Cargo.toml`, `src/lib.rs`, `.cargo/config.toml` and `.gitignore`. See [Your first script](../scripting/getting-started.md) for what they hold.
@@ -24,6 +24,7 @@ Creates a script crate in the directory `<path>`, which must not exist or be emp
 |---|---|
 | `--name NAME` | The crate and resource name. Default: the last part of `<path>`. |
 | `--sdk-path DIR` | Depend on the `fivers` crate in `DIR`, a checkout of this repository or its `sdk/fivers` folder, instead of the git repository. |
+| `--client` | A [client script](../client/bridge.md), which runs in the game: the `client` feature of `fivers` and `side = "client"` in `Cargo.toml`, and a script that uses the client natives. |
 
 ## `cargo fivers build`
 

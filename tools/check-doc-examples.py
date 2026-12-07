@@ -90,7 +90,7 @@ def main():
             f'[package]\nname = "{name}"\nversion = "0.0.0"\nedition = "2021"\npublish = false\n\n'
             '[lib]\ncrate-type = ["cdylib", "rlib"]\n\n'
             '[dependencies]\n'
-            f'fivers = {{ path = "{(ROOT / "sdk" / "fivers").as_posix()}" }}\n'
+            f'fivers = {{ path = "{(ROOT / "sdk" / "fivers").as_posix()}", features = ["client"] }}\n'
             'serde = { version = "1", features = ["derive"] }\n'
             'serde_json = "1"\n',
             encoding='utf-8',

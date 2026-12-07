@@ -22,3 +22,10 @@
 mod server;
 #[cfg(feature = "server")]
 pub use server::*;
+
+/// The natives of the game client under their Lua names, for client
+/// scripts: `use fivers::raw::client::*;`. They are not at the top of
+/// `raw`, where the server natives are, as the two sets share many names.
+#[cfg(feature = "client")]
+#[rustfmt::skip]
+pub mod client;

@@ -18,6 +18,9 @@ doctest = false
 default = ["server", "macros", "log"]
 # Natives of the server API set (src/natives/server.rs, written by native-gen).
 server = []
+# Natives of the game client (src/natives/client.rs, written by native-gen),
+# for client scripts: fivers::natives::client and fivers::raw::client.
+client = []
 # The attribute macros: #[fivers::main], #[event], #[net_event], #[export]
 # and #[command].
 macros = ["dep:fivers-macros"]

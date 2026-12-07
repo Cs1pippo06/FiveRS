@@ -11,7 +11,7 @@ license.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-fivers.workspace = true
+fivers = { workspace = true, features = ["client"] }
 
 # A client script: cargo fivers build writes the client bridge next to the
 # module and a manifest that loads it on the game client.

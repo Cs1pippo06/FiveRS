@@ -14,6 +14,7 @@
 use std::fmt;
 use std::marker::PhantomData;
 use std::mem::MaybeUninit;
+use std::sync::atomic::{AtomicI32, Ordering};
 
 use fivers_sys::{ArgRecord, ResultRecord};
 use serde::de::DeserializeOwned;
@@ -341,9 +342,317 @@ pub(crate) fn read_error() -> String {
     String::from_utf8_lossy(&read_return_buffer(MAX_ERROR_LEN)).into_owned()
 }
 
+/// The status of the last typed native that failed, 0 when none did: the
+/// client bridge writes it, so that a typed native returns its value alone.
+static TYPED_STATUS: AtomicI32 = AtomicI32::new(0);
+
+/// The address of the status cell of the typed natives, for the client
+/// bridge.
+#[doc(hidden)]
+#[no_mangle]
+pub extern "C" fn fivers_native_status() -> *mut i32 {
+    TYPED_STATUS.as_ptr()
+}
+
+/// The error of the typed native just called, if it failed. Used by the
+/// generated client natives.
+#[doc(hidden)]
+#[inline]
+pub fn typed_status() -> Result<()> {
+    let status = TYPED_STATUS.load(Ordering::Relaxed);
+    if status == fivers_sys::OK {
+        return Ok(());
+    }
+    TYPED_STATUS.store(fivers_sys::OK, Ordering::Relaxed);
+    Err(Error::from_status(status))
+}
+
+/// The string a typed native left in the return buffer: `len` is what it
+/// returned, -1 for nil. Used by the generated client natives.
+#[doc(hidden)]
+pub fn typed_string(len: i32) -> Option<String> {
+    if len < 0 {
+        return None;
+    }
+    let bytes = read_return_buffer(len as usize);
+    Some(
+        String::from_utf8(bytes)
+            .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned()),
+    )
+}
+
+/// The string result of a typed native: `len` is what it returned, -1 for
+/// nil. The bridge wrote it to `text` when it fit, and to the return buffer
+/// when it did not. Used by the generated client natives.
+#[doc(hidden)]
+pub fn typed_text(len: i32, text: &[u8]) -> Option<String> {
+    if len < 0 {
+        return None;
+    }
+    let len = len as usize;
+    if len > text.len() {
+        return typed_string(len as i32);
+    }
+    Some(match std::str::from_utf8(&text[..len]) {
+        Ok(text) => text.to_owned(),
+        Err(_) => String::from_utf8_lossy(&text[..len]).into_owned(),
+    })
+}
+
+thread_local! {
+    static RESOURCE_NAME: std::cell::RefCell<Option<Option<String>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// `GetCurrentResourceName` asked once: the resource of the script's
+/// runtime never changes. Used by the generated client natives.
+#[doc(hidden)]
+pub fn cached_resource_name(
+    ask: impl FnOnce() -> Result<Option<String>>,
+) -> Result<Option<String>> {
+    if let Some(name) = RESOURCE_NAME.with(|cell| cell.borrow().clone()) {
+        return Ok(name);
+    }
+    let name = ask()?;
+    RESOURCE_NAME.with(|cell| *cell.borrow_mut() = Some(name.clone()));
+    Ok(name)
+}
+
+/// A value that a native returns, kept for the rest of a call into the
+/// script by [`frame_cached`].
+#[doc(hidden)]
+pub trait FrameValue: Copy {
+    fn to_bits(self) -> u32;
+    fn from_bits(bits: u32) -> Self;
+}
+
+impl FrameValue for i32 {
+    fn to_bits(self) -> u32 {
+        self as u32
+    }
+    fn from_bits(bits: u32) -> Self {
+        bits as i32
+    }
+}
+
+impl FrameValue for f32 {
+    fn to_bits(self) -> u32 {
+        f32::to_bits(self)
+    }
+    fn from_bits(bits: u32) -> Self {
+        f32::from_bits(bits)
+    }
+}
+
+/// Natives whose value stands still within a frame of the game.
+const FRAME_SLOTS: usize = 4;
+
+thread_local! {
+    static FRAME_VALUES: [std::cell::Cell<Option<u32>>; FRAME_SLOTS] =
+        const { [const { std::cell::Cell::new(None) }; FRAME_SLOTS] };
+}
+
+/// The value of a native that stands still within a frame, such as
+/// `GetGameTimer`, asked once per call into the script: the game does not
+/// move to the next frame while a script runs. Used by the generated client
+/// natives.
+#[doc(hidden)]
+pub fn frame_cached<T: FrameValue>(slot: usize, ask: impl FnOnce() -> Result<T>) -> Result<T> {
+    if let Some(bits) = FRAME_VALUES.with(|values| values[slot].get()) {
+        return Ok(T::from_bits(bits));
+    }
+    let value = ask()?;
+    FRAME_VALUES.with(|values| values[slot].set(Some(value.to_bits())));
+    Ok(value)
+}
+
+/// Forgets the values of [`frame_cached`]; called when the host enters the
+/// script.
+pub(crate) fn reset_frame_values() {
+    FRAME_VALUES.with(|values| values.iter().for_each(|value| value.set(None)));
+}
+
+/// Natives of the game's math that the generated client natives compute in
+/// Rust: each one gives the same bits as the native, which
+/// `/bench_client_check` of benchmarks/client-rust compares in the game.
+#[doc(hidden)]
+pub mod math {
+    /// `VDIST2`, the squared distance, in the order of operations of the
+    /// game.
+    #[inline]
+    pub fn vdist2(x1: f32, y1: f32, z1: f32, x2: f32, y2: f32, z2: f32) -> f32 {
+        let (dx, dy, dz) = (x1 - x2, y1 - y2, z1 - z2);
+        dx * dx + dy * dy + dz * dz
+    }
+
+    /// `VMAG2`.
+    #[inline]
+    pub fn vmag2(x: f32, y: f32, z: f32) -> f32 {
+        x * x + y * y + z * z
+    }
+
+    /// `GET_DISTANCE_BETWEEN_COORDS`: in 3D, or on the ground plane.
+    #[inline]
+    pub fn distance(x1: f32, y1: f32, z1: f32, x2: f32, y2: f32, z2: f32, use_z: bool) -> f32 {
+        if use_z {
+            vdist2(x1, y1, z1, x2, y2, z2).sqrt()
+        } else {
+            let (dx, dy) = (x1 - x2, y1 - y2);
+            (dx * dx + dy * dy).sqrt()
+        }
+    }
+
+    /// A float to an int as the game converts it (x86 `cvttss2si`): towards
+    /// zero, and `i32::MIN` for NaN and for what does not fit, where Rust's
+    /// `as` saturates.
+    #[inline]
+    pub fn to_int(value: f32) -> i32 {
+        if value.is_nan() || !(-2147483648.0..2147483648.0).contains(&value) {
+            i32::MIN
+        } else {
+            value as i32
+        }
+    }
+
+    /// `ROUND`: the floor of `value + 0.5`.
+    #[inline]
+    pub fn round(value: f32) -> i32 {
+        to_int((value + 0.5).floor())
+    }
+
+    /// `SQRT`: 0 for what is not above zero, `-0.0` included.
+    #[inline]
+    pub fn sqrt(value: f32) -> f32 {
+        if value > 0.0 {
+            value.sqrt()
+        } else {
+            0.0
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn like_the_game() {
+            // What /bench_client_check measured in the game.
+            assert_eq!(to_int(2147483648.0), i32::MIN);
+            assert_eq!(to_int(1e10), i32::MIN);
+            assert_eq!(to_int(f32::INFINITY), i32::MIN);
+            assert_eq!(to_int(f32::NAN), i32::MIN);
+            assert_eq!(to_int(-2147483648.0), i32::MIN);
+            assert_eq!(to_int(-1e10), i32::MIN);
+            assert_eq!(to_int(2147483520.0), 2147483520);
+            assert_eq!(to_int(-2.5), -2);
+            assert_eq!(round(-2.5), -2);
+            assert_eq!(round(2.5), 3);
+            assert_eq!(round(-770525.5), -770525);
+            assert_eq!(sqrt(-4.0).to_bits(), 0.0f32.to_bits());
+            assert_eq!(sqrt(-0.0).to_bits(), 0.0f32.to_bits());
+            assert_eq!(sqrt(16.0), 4.0);
+            assert_eq!(distance(0.0, 0.0, 5.0, 3.0, 4.0, 0.0, false), 5.0);
+        }
+    }
+}
+
+/// What a typed native gives off wasm, where there is no host: zero, with
+/// the status of the stub imports, `ERR_STATE`. Used by the generated
+/// client natives.
+#[doc(hidden)]
+#[cold]
+pub fn typed_unavailable<T: Default>() -> T {
+    TYPED_STATUS.store(fivers_sys::ERR_STATE, Ordering::Relaxed);
+    T::default()
+}
+
+/// A string parameter of a typed native: its address and length, length -1
+/// for nil. Used by the generated client natives.
+#[doc(hidden)]
+#[inline]
+pub fn typed_str(text: Option<&str>) -> (*const u8, i32) {
+    match text {
+        Some(text) => (text.as_ptr(), text.len() as i32),
+        None => (std::ptr::null(), -1),
+    }
+}
+
+/// The vector at word `at` of the out area of a typed native. Used by the
+/// generated client natives.
+#[doc(hidden)]
+#[inline]
+pub fn typed_vector(out: &[u32], at: usize) -> Vector3 {
+    Vector3::new(
+        f32::from_bits(out[at]),
+        f32::from_bits(out[at + 1]),
+        f32::from_bits(out[at + 2]),
+    )
+}
+
+/// `GetHashKey` as the Lua runtime of the client computes it, without
+/// calling the game: nil gives 0, and the name is hashed with `HashString`
+/// of the FiveM sources, which lowercases ASCII letters and adds each byte
+/// as a signed `char`. The result is signed, as in Lua.
+#[doc(hidden)]
+pub const fn lua_hash_key(name: Option<&str>) -> i32 {
+    let Some(name) = name else {
+        return 0;
+    };
+    let bytes = name.as_bytes();
+    let mut hash: u32 = 0;
+    let mut i = 0;
+    while i < bytes.len() {
+        // A signed char, sign-extended as C++ adds it to a uint32_t.
+        hash = hash.wrapping_add(bytes[i].to_ascii_lowercase() as i8 as i32 as u32);
+        hash = hash.wrapping_add(hash << 10);
+        hash ^= hash >> 6;
+        i += 1;
+    }
+    hash = hash.wrapping_add(hash << 3);
+    hash ^= hash >> 11;
+    hash = hash.wrapping_add(hash << 15);
+    hash as i32
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lua_hash_key_matches_lua() {
+        // GetHashKey('adder') in a Lua client script.
+        assert_eq!(lua_hash_key(Some("adder")), -1216765807);
+        assert_eq!(lua_hash_key(Some("ADDER")), -1216765807);
+        assert_eq!(lua_hash_key(None), 0);
+        // ASCII names hash as joaat; other bytes are signed, unlike joaat.
+        assert_eq!(
+            lua_hash_key(Some("prop_bench_01a")),
+            crate::args::joaat("prop_bench_01a") as i32
+        );
+        assert_ne!(
+            lua_hash_key(Some("caffè")),
+            crate::args::joaat("caffè") as i32
+        );
+    }
+
+    #[test]
+    fn typed_helpers() {
+        assert_eq!(typed_str(None).1, -1);
+        let (ptr, len) = typed_str(Some("abc"));
+        assert_eq!(len, 3);
+        assert!(!ptr.is_null());
+        let out = [1.0f32.to_bits(), 2.5f32.to_bits(), (-3.0f32).to_bits(), 7];
+        assert_eq!(typed_vector(&out, 0), Vector3::new(1.0, 2.5, -3.0));
+        assert_eq!(typed_unavailable::<i32>(), 0);
+        assert!(matches!(
+            typed_status(),
+            Err(Error::Abi {
+                code: fivers_sys::ERR_STATE,
+                ..
+            })
+        ));
+        assert!(typed_status().is_ok());
+    }
 
     fn record(kind: u32, payload: &[u8]) -> ResultRecord {
         let mut r = ResultRecord {

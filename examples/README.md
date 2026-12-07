@@ -9,7 +9,7 @@ Five small server resources and one client resource written with the FiveRS SDK.
 | [`announcer`](announcer/src/lib.rs) | Server announcements that any resource can veto. | A cancellable event with `CancelEvent` and `WasEventCanceled`; function references received from Lua and called later, and passed with an event to reply; a net event with its `source`; client events; a restricted command with the raw command line. |
 | [`timers`](timers/src/lib.rs) | A heartbeat, waits for other resources and cancellable reminders. | `spawn`, `wait` and `set_timeout`; async exports that wait without blocking the server; tasks awaited together and aborted; a convar read on each beat. |
 | [`garage`](garage/src/lib.rs) | Vehicles created by the server. Needs OneSync. | Server natives through the typed handles (`Vehicle`, `Ped`, `Player`); entity state bags read and written by any resource, with a change handler; `GlobalState`; cleanup of the resource's entities when it stops. |
-| [`whereami`](whereami/src/lib.rs) | A client script: where the player is, and when they get into a vehicle. | The client bridge (`side = "client"`); game natives by hash, with out-parameters and strings; a command on the client; a task that polls; `trigger_server_event`. |
+| [`whereami`](whereami/src/lib.rs) | A client script: where the player is, and when they get into a vehicle. | The client bridge (`side = "client"`); the generated client natives (the `client` feature), with out-parameters and strings; a command on the client; a task that polls; `trigger_server_event`. |
 
 ## Building
 

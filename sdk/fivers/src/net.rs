@@ -40,6 +40,13 @@ pub(crate) fn wake_waiting() {
     }
 }
 
+/// Whether a task waits for a connection.
+// Called by the exports of the host, which only exist on wasm.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+pub(crate) fn any_waiting() -> bool {
+    WAITING.with(|waiting| !waiting.borrow().is_empty())
+}
+
 fn wait_for(waker: &Waker) {
     WAITING.with(|waiting| {
         let mut waiting = waiting.borrow_mut();

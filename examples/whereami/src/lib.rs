@@ -14,91 +14,39 @@
 //! end)
 //! ```
 //!
-//! Client natives have no generated functions yet: the script calls them by
-//! their hash with `NativeCall`, as the generated server natives do inside.
+//! The natives are those of the game client, `fivers::natives::client`,
+//! which the `client` feature of the crate adds.
 
-use fivers::native::{NativeCall, ResultKind};
+use fivers::natives::client as natives;
 use fivers::prelude::*;
 use fivers::Vector3;
 
-// Game natives, from the FiveM natives reference.
-const PLAYER_PED_ID: u64 = 0xD80958FC74E988A6;
-const GET_ENTITY_COORDS: u64 = 0x3FEF770D40960D5A;
-const GET_ENTITY_HEADING: u64 = 0xE83D4F9BA2A38914;
-const GET_ENTITY_SPEED: u64 = 0xD5037BA82E12416F;
-const GET_VEHICLE_PED_IS_IN: u64 = 0x9A9112A0FE9A4713;
-const GET_STREET_NAME_AT_COORD: u64 = 0x2EB41072B4C1E4C0;
-const GET_STREET_NAME_FROM_HASH_KEY: u64 = 0xD0EF8A959B8A4CB9;
-
 fn player_ped() -> i32 {
-    NativeCall::new()
-        .invoke(PLAYER_PED_ID, ResultKind::Int)
-        .map_or(0, |r| r.int(0))
-}
-
-fn coords(entity: i32) -> Vector3 {
-    NativeCall::new()
-        .int(entity.into())
-        .bool(true)
-        .invoke(GET_ENTITY_COORDS, ResultKind::Vector3)
-        .map(|r| r.vector3(0))
-        .unwrap_or_default()
-}
-
-fn heading(entity: i32) -> f32 {
-    NativeCall::new()
-        .int(entity.into())
-        .invoke(GET_ENTITY_HEADING, ResultKind::Float)
-        .map_or(0.0, |r| r.float(0))
+    natives::player_ped_id()
 }
 
 /// The vehicle the ped is in, or 0.
 fn vehicle(ped: i32) -> i32 {
-    NativeCall::new()
-        .int(ped.into())
-        .bool(false)
-        .invoke(GET_VEHICLE_PED_IS_IN, ResultKind::Int)
-        .map_or(0, |r| r.int(0))
+    natives::get_vehicle_ped_is_in(ped, false)
 }
 
-/// Speed in metres per second.
-fn speed(entity: i32) -> f32 {
-    NativeCall::new()
-        .int(entity.into())
-        .invoke(GET_ENTITY_SPEED, ResultKind::Float)
-        .map_or(0.0, |r| r.float(0))
-}
-
-/// The street at a position: two out-parameters, then a string native.
+/// The street at a position: a native with two out-parameters, then a
+/// string native.
 fn street(at: Vector3) -> String {
-    let Ok(hashes) = NativeCall::new()
-        .float(at.x)
-        .float(at.y)
-        .float(at.z)
-        .out_int(0)
-        .out_int(0)
-        .invoke(GET_STREET_NAME_AT_COORD, ResultKind::Void)
-    else {
-        return String::new();
-    };
-    NativeCall::new()
-        .int(hashes.int(0).into())
-        .invoke(GET_STREET_NAME_FROM_HASH_KEY, ResultKind::String)
-        .ok()
-        .and_then(|r| r.string())
-        .unwrap_or_default()
+    let (street, _crossing) = natives::get_street_name_at_coord(at.x, at.y, at.z);
+    natives::get_street_name_from_hash_key(street).unwrap_or_default()
 }
 
 fn where_am_i() {
     let ped = player_ped();
-    let position = coords(ped);
+    let position = natives::get_entity_coords(ped, true);
     let street = street(position);
     println!(
         "You are at {:.1} {:.1} {:.1}, heading {:.0}°, on {}",
         position.x,
         position.y,
         position.z,
-        heading(ped),
+        natives::get_entity_heading(ped),
         if street.is_empty() {
             "no street"
         } else {
@@ -107,7 +55,10 @@ fn where_am_i() {
     );
     let car = vehicle(ped);
     if car != 0 {
-        println!("In a vehicle at {:.0} km/h", speed(car) * 3.6);
+        println!(
+            "In a vehicle at {:.0} km/h",
+            natives::get_entity_speed(car) * 3.6
+        );
     }
     if let Err(e) = events::trigger_server_event(
         "whereami:position",
