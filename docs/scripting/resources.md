@@ -71,6 +71,16 @@ server_script 'script.wasm'
 
 Everything else a manifest can say works as for any resource: `dependencies`, `provide`, metadata read with `GetResourceMetadata`, and so on.
 
+The manifest of a [client script](../client/bridge.md) must keep the three lines that load it through the client bridge, which `cargo fivers build` writes next to the module:
+
+```lua
+fivers_client_script 'script.wasm'
+client_script 'fivers-client.js'
+files { 'script.wasm' }
+```
+
+Without them the game does not run the module: `fivers_client_script` tells the bridge which module to load, and `files` sends it to the players.
+
 ## Lua and JS next to the module
 
 A resource can hold a Rust module and Lua or JS scripts. Each language runs in its own runtime, and they talk through exports, events and state bags, even inside one resource:

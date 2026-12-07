@@ -16,9 +16,9 @@ The macros register a function when the script starts, before `main` runs.
 | `#[fivers::event("name")]` | `AddEventHandler('name', fn)` |
 | `#[fivers::net_event("name")]` | `RegisterNetEvent('name', fn)` |
 | `#[fivers::export]`, `#[fivers::export("name")]` | `exports('name', fn)`; the default name is the function's |
-| `#[fivers::command("name")]`, `#[fivers::command("name", restricted = true)]` | `RegisterCommand('name', fn, restricted)` |
+| `#[fivers::command]`, `#[fivers::command("name")]`, `#[fivers::command("name", restricted = true)]` | `RegisterCommand('name', fn, restricted)`; the default name is the function's, and `restricted` is `false` |
 
-Every macro accepts an `async fn`; see [Async tasks](async.md). `main` may return `()` or a `Result`; an error is printed as a script error.
+The name may also be written as an option, `#[fivers::export(name = "name")]`. A wrong attribute fails the build with a message that says what is wrong, such as `#[event] needs the event name` or `unknown option`. Every macro accepts an `async fn`; see [Async tasks](async.md). `main` may return `()` or a `Result`; an error is printed as a script error.
 
 ```rust
 use fivers::prelude::*;

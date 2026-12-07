@@ -95,7 +95,22 @@ The server natives of `fivers::natives::server` do not exist on the client: call
 
 ## Client and server in one project
 
-`cargo fivers build` makes one resource per crate: a client crate and a server crate make two resources, which talk through net events. Both can live in one Cargo workspace and be built with `-p`. A single resource that holds both modules needs its own `fxmanifest.lua` for now, with the two modules under different names.
+`cargo fivers build` makes one resource per crate: a client crate and a server crate make two resources, which talk through net events. Both can live in one Cargo workspace and be built with `-p`.
+
+One resource can also hold both modules, but `cargo fivers build` names every module `script.wasm`, so the second build would replace the first. Build each crate into its own folder, copy the two modules into the resource under different names, and give the resource a manifest of its own:
+
+```lua
+fx_version 'cerulean'
+game 'gta5'
+
+server_script 'server.wasm'
+
+fivers_client_script 'client.wasm'
+client_script 'fivers-client.js'
+files { 'client.wasm' }
+```
+
+`fivers-client.js` comes from the folder of the client build. Building both into one resource directly is planned.
 
 ## How the bridge works
 
