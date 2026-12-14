@@ -12,6 +12,7 @@ The runtime uses internal interfaces of FXServer, which can change from one buil
 
 | FiveRS | FXServer build | Platform |
 |--------|----------------|----------|
+| 0.12.1 | 38435 | Windows, Linux |
 | 0.12.0 | 38435 | Windows, Linux |
 | 0.11.1 | 38435 | Windows |
 | 0.11.0 | 38435 | Windows |
@@ -80,7 +81,7 @@ The official Linux server build is a folder with `run.sh` and `alpine/`: the ser
 2. Download `fivers-<version>-linux.tar.gz` from the [FiveRS release](https://github.com/Cs1pippo06/FiveRS/releases) and unpack it into the server folder, the one with `run.sh`:
 
    ```sh
-   tar -xzf ../fivers-0.12.0-linux.tar.gz
+   tar -xzf ../fivers-0.12.1-linux.tar.gz
    ```
 
 3. Stop the server if it runs, and run the installer:

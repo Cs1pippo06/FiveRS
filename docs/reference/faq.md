@@ -35,7 +35,7 @@ As a preview, yes: a client script runs in the JS runtime of the game through th
 
 ## Does it work on Linux?
 
-Yes, since 0.12.0: the official Linux server build 38435, with `fivers-0.12.0-linux.tar.gz` ([installation](../server/installation.md#linux)). A script is the same `.wasm` file on both: one built on any platform runs on Windows and Linux servers unchanged.
+Yes, since 0.12.0: the official Linux server build 38435, with the Linux archive of the release, `fivers-<version>-linux.tar.gz` ([installation](../server/installation.md#linux)). A script is the same `.wasm` file on both: one built on any platform runs on Windows and Linux servers unchanged.
 
 ## Can I use crates from crates.io?
 

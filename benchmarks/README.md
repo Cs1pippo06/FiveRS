@@ -43,26 +43,28 @@ FiveRS 0.11.0 on the official FXServer build 38435, Windows. The median of three
 
 ### On Linux
 
-![Speed compared with Lua, on Linux](results/0.12.0-linux-light.svg#gh-light-mode-only)
-![Speed compared with Lua, on Linux](results/0.12.0-linux-dark.svg#gh-dark-mode-only)
+![Speed compared with Lua, on Linux](results/0.12.1-linux-light.svg#gh-light-mode-only)
+![Speed compared with Lua, on Linux](results/0.12.1-linux-dark.svg#gh-dark-mode-only)
 
-FiveRS 0.12.0 on the official Linux build 38435 of FXServer, in WSL2 on the same machine as the Windows results, with the server data on the Linux file system: the median of three runs, each on a freshly started server ([results/0.12.0-linux.json](results/0.12.0-linux.json)).
+FiveRS 0.12.1 on the official Linux build 38435 of FXServer, in WSL2 on the same machine as the Windows results, with the server data on the Linux file system: the median of three runs, each on a freshly started server ([results/0.12.1-linux.json](results/0.12.1-linux.json)).
 
 | Operation | Lua | JS | Rust | Rust compared with Lua |
 |---|---:|---:|---:|---|
-| Native call (GetGameTimer) | 0.11 ms | 0.28 ms | **0.08 ms** | 1.4× faster |
-| Native call (GetHashKey) | 0.16 ms | 0.42 ms | **0.11 ms** | 1.5× faster |
-| Event, no arguments | 8.93 ms | 8.42 ms | **2.12 ms** | 4.2× faster |
-| Event with a table | 12.5 ms | 13.7 ms | **4.55 ms** | 2.7× faster |
-| Export call with a table | 16.4 ms | 17.1 ms | **4.81 ms** | 3.4× faster |
-| msgpack encode + decode | 3.83 ms | 4.81 ms | **0.59 ms** | 6.5× faster |
-| JSON encode + decode | 4.20 ms | 1.55 ms | **0.96 ms** | 4.4× faster |
-| Sort 1000 numbers | 159 ms | 162 ms | **11.5 ms** | 13.8× faster |
-| Nearest of 500 points | 23.4 ms | 0.89 ms | **0.68 ms** | 34.1× faster |
-| Build a string of 100 numbers | 22.0 ms | **2.75 ms** | 3.40 ms | 6.5× faster |
-| Restart a resource (per restart) | 5.45 ms | 77.2 ms | **3.15 ms** | 1.7× faster |
+| Native call (GetGameTimer) | 0.10 ms | 0.27 ms | **0.07 ms** | 1.4× faster |
+| Native call (GetHashKey) | 0.15 ms | 0.41 ms | **0.08 ms** | 1.9× faster |
+| Event, no arguments | 8.14 ms | 8.49 ms | **2.05 ms** | 4.0× faster |
+| Event with a table | 13.1 ms | 13.2 ms | **4.06 ms** | 3.2× faster |
+| Export call with a table | 16.1 ms | 16.8 ms | **4.52 ms** | 3.6× faster |
+| msgpack encode + decode | 3.69 ms | 5.47 ms | **0.55 ms** | 6.8× faster |
+| JSON encode + decode | 4.20 ms | 1.56 ms | **0.88 ms** | 4.8× faster |
+| Sort 1000 numbers | 151 ms | 153 ms | **11.3 ms** | 13.4× faster |
+| Nearest of 500 points | 22.8 ms | 0.84 ms | **0.68 ms** | 33.8× faster |
+| Build a string of 100 numbers | 21.1 ms | 2.62 ms | **2.51 ms** | 8.4× faster |
+| Restart a resource (per restart) | 5.05 ms | 73.8 ms | **3.00 ms** | 1.7× faster |
 
-The picture is the same as on Windows. Events, exports and serialization gain more over Lua, 2.7 to 6.5 times, as Lua and JS run them slower than on Windows and Rust as fast or a little faster. Building a string is the one test that Rust does not win: JS is 1.2 times faster at it.
+Rust is the fastest of the three in every test, as on Windows. Events, exports and serialization gain more over Lua than on Windows, 3.2 to 6.8 times, as Lua and JS run them slower there and Rust as fast or faster.
+
+In 0.12.0, JS built the string 1.2 times faster than Rust on Linux: the C library of the Linux server, musl, copies short blocks slowly, and Wasmtime copies through it each time a Rust string grows. Since 0.12.1 the runtime copies short blocks itself; the string takes 26% less time.
 
 ## Reading the results
 

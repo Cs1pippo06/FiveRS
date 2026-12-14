@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.1
+
+Faster on Linux. The Windows runtime is the same as in 0.11.1.
+
+- **Short copies on Linux.** The C library of the Linux server, musl, copies short blocks of memory with instructions that have a high fixed cost, and Wasmtime copies through it each time a WebAssembly module copies memory, as a Rust string does each time it grows. The runtime now copies these blocks itself. Building a string of 100 numbers takes 26% less time, 2.51 ms per 1,000 against 3.40 ms, and Rust is now the fastest of Lua, JS and Rust in every benchmark on Linux too, where 0.12.0 was 1.2 times slower than JS on that one ([results](benchmarks/README.md#on-linux)). Events, exports and serialization gain a little as well.
+- The host test checks the new copy against a byte loop for every length up to 300 and every overlap.
+
 ## 0.12.0
 
 Linux servers. The server runtime is the same as in 0.10.0 to 0.11.1, now built for Linux too.
