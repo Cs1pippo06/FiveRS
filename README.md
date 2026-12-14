@@ -25,14 +25,14 @@ fn add(a: i64, b: i64) -> i64 {
 }
 ```
 
-> **Version 0.11.1, preview.** The server runtime is complete on Windows. It works with the official FXServer build **38435**. Scripts can open TCP connections to the addresses the server owner allows, and [client scripts](docs/client/bridge.md) run in the game as a preview, with all the client natives generated. Linux comes before 1.0.
+> **Version 0.12.0, preview.** The server runtime is complete on **Windows and Linux**. It works with the official FXServer build **38435**. Scripts can open TCP connections to the addresses the server owner allows, and [client scripts](docs/client/bridge.md) run in the game as a preview, with all the client natives generated.
 
 ## Performance
 
 ![FiveRS performance: Lua, JS and Rust on the same server](benchmarks/results/0.11.0-windows-light.svg#gh-light-mode-only)
 ![FiveRS performance: Lua, JS and Rust on the same server](benchmarks/results/0.11.0-windows-dark.svg#gh-dark-mode-only)
 
-The same operations, written in Lua, JS and Rust and timed in turns on the same server. Rust is the fastest of the three in every test. Against Lua: script logic up to **32 times faster**, events, exports and serialization **2 to 4 times faster**, native calls up to **1.7 times faster**, restarts **1.4 times faster**. Against JS it is level on building a string and ahead everywhere else, up to 20 times.
+The same operations, written in Lua, JS and Rust and timed in turns on the same server. Rust is the fastest of the three in every test. Against Lua: script logic up to **32 times faster**, events, exports and serialization **2 to 4 times faster**, native calls up to **1.7 times faster**, restarts **1.4 times faster**. Against JS it is level on building a string and ahead everywhere else, up to 20 times. On Linux the gains over Lua are as large or larger, events and exports 2.7 to 4.2 times faster ([Linux results](benchmarks/README.md#on-linux)).
 
 ### oxmysql, rewritten in Rust
 
@@ -55,15 +55,24 @@ The resources, the full results, the client measurements and how to measure them
 
 FiveRS has two parts:
 
-- **The runtime**, `citizen-scripting-wasm.dll`, a scripting component that you add to FXServer next to the Lua, JS and C# runtimes. It runs WebAssembly modules with [Wasmtime](https://wasmtime.dev). It is distributed as a binary, in the [releases](../../releases).
+- **The runtime**, `citizen-scripting-wasm.dll` on Windows and `libcitizen-scripting-wasm.so` on Linux, a scripting component that you add to FXServer next to the Lua, JS and C# runtimes. It runs WebAssembly modules with [Wasmtime](https://wasmtime.dev). It is distributed as a binary, in the [releases](../../releases).
 - **The SDK**, in this repository: the `fivers` crate that scripts depend on, the `cargo fivers` command that creates and builds them, and examples.
 
 ## Install the runtime on a server
 
+On Windows:
+
 1. Download the official Windows server build **38435** from the [FXServer artifacts](https://runtime.fivem.net/artifacts/fivem/build_server_windows/master/).
-2. Download `fivers-0.11.1-windows.zip` from the release and unpack it into the server folder, next to `FXServer.exe`.
+2. Download `fivers-0.12.0-windows.zip` from the release and unpack it into the server folder, next to `FXServer.exe`.
 3. Stop the server if it runs, and double-click `install.cmd`. It checks the FXServer build and the DLL, then adds the runtime to `components.json`.
-4. Start the server and type `wasm_stats` in its console. It prints `wasm_stats: runtimes=0 stores=0 modules=0` when the runtime is loaded.
+
+On Linux:
+
+1. Download the official Linux server build **38435** from the [FXServer artifacts](https://runtime.fivem.net/artifacts/fivem/build_proot_linux/master/) and unpack it.
+2. Download `fivers-0.12.0-linux.tar.gz` from the release and unpack it into the server folder, the one with `run.sh`.
+3. Stop the server if it runs, and run `sh install.sh`. It checks the FXServer build and the files, copies them next to `FXServer` and adds the runtime to `components.json`.
+
+Then start the server and type `wasm_stats` in its console. It prints `wasm_stats: runtimes=0 stores=0 modules=0` when the runtime is loaded.
 
 [Installation](docs/server/installation.md) has the installation by hand, the updates of FXServer and how to remove FiveRS; [Configuration](docs/server/configuration.md) has the convars and console commands.
 

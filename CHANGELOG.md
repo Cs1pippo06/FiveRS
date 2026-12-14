@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.12.0
 
+Linux servers. The server runtime is the same as in 0.10.0 to 0.11.1, now built for Linux too.
+
+- **Linux.** `fivers-0.12.0-linux.tar.gz` holds the runtime for the official Linux server build 38435, `libcitizen-scripting-wasm.so` with its description `libcitizen-scripting-wasm.json`, and `install.sh`, which checks the FXServer build and the files, copies them next to `FXServer` and adds the runtime to `components.json` ([installation](docs/server/installation.md#linux)). The runtime is built from the same sources as on Windows, for the C library that the official build carries, with Wasmtime linked in: it needs nothing from the system. The same `.wasm` modules run on both platforms. The test suites of the runtime pass on Linux, against the official build with the files of the release installed by `install.sh`: Lua, JS and Rust calling each other, the fuzz suite, the examples and the benchmarks.
+- **Benchmarks on Linux.** Rust is faster than Lua in every test, 1.4 to 34 times, and faster than JS in all but building a string, where JS is 1.2 times faster ([results](benchmarks/README.md#on-linux)).
+- **Windows.** `fivers-0.12.0-windows.zip` has the same DLL as 0.11.1.
 - **FiveRS ESX 0.1.0, beta.** [es_extended](esx/README.md), the core of ESX Legacy 1.16.4, with its server and its client written in Rust, in the new `esx/` folder under the GPL 3.0, and as `fivers-esx-0.1.0.zip` attached to the 0.11.1 release. Every server module of es_extended is in Rust, but most of them have not been tried in the game yet: it is published as a beta because its benchmark against Lua ESX was good ([results](esx/README.md#benchmark)).
 - **SDK.** `Callback::hold` keeps a callback alive while the script gives it out again and again, such as the methods of an object that other resources receive many times; `CallbackHold` is exported from the crate root. `FuncRef::call_async_all` gives every value that an async function returns, where `call_async` gives the first.
 

@@ -8,9 +8,13 @@ title: Troubleshooting
 
 The runtime is not loaded. Check that:
 
-- `citizen-scripting-wasm.dll` is in the server folder, next to `FXServer.exe`;
+- the runtime is next to the server binaries: `citizen-scripting-wasm.dll` next to `FXServer.exe` on Windows; `libcitizen-scripting-wasm.so` and `libcitizen-scripting-wasm.json` in `alpine/opt/cfx-server`, next to `FXServer`, on Linux;
 - `components.json` in the same folder lists `"citizen:scripting:wasm"`, spelled exactly so. An FXServer update replaces `components.json` and removes the entry: run the installer again;
 - the server is the build of the FiveRS release ([Compatibility](../reference/compatibility.md)).
+
+## Linux: the server crashes at start with `Assertion failed: IsObject()`
+
+The assertion comes from `rapidjson`, in `FindMember`: `libcitizen-scripting-wasm.json` is missing next to `libcitizen-scripting-wasm.so`. FXServer reads the description of each component from that file: copy it from the release, or run `install.sh` again.
 
 ## The server crashes at start, or when a Rust resource starts
 

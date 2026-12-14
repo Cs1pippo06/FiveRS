@@ -30,7 +30,7 @@ fn price(item: String) -> Option<u32> {
 
 FiveRS has two parts:
 
-- **The runtime**, `citizen-scripting-wasm.dll`. FXServer loads its scripting runtimes as components: Lua, JS and C# are components, and FiveRS adds one more. It runs WebAssembly modules with [Wasmtime](https://wasmtime.dev), checks every call a script makes, and stops a script that runs too long or uses too much memory. Server owners install it once; see [Installation](server/installation.md).
+- **The runtime**, `citizen-scripting-wasm.dll` on Windows and `libcitizen-scripting-wasm.so` on Linux. FXServer loads its scripting runtimes as components: Lua, JS and C# are components, and FiveRS adds one more. It runs WebAssembly modules with [Wasmtime](https://wasmtime.dev), checks every call a script makes, and stops a script that runs too long or uses too much memory. Server owners install it once; see [Installation](server/installation.md).
 - **The SDK**, the `fivers` crate, with `cargo fivers` to create and build scripts. A script is a normal Rust crate: Cargo, crates.io, `serde`, tests and your editor work as usual. See [Your first script](scripting/getting-started.md).
 
 A Rust resource is a folder with an `fxmanifest.lua` and a `.wasm` module, started with `ensure` like any other. A resource can hold a Rust module and Lua or JS scripts together.
@@ -44,7 +44,7 @@ A Rust resource is a folder with an `fxmanifest.lua` and a `.wasm` module, start
 
 ## Status
 
-Version 0.11 is a preview: the server runtime is complete on Windows, for the official FXServer build 38435 ([compatibility](reference/compatibility.md)), and scripts can open TCP connections to the addresses the owner allows. [Client scripts](client/bridge.md) run in the game as a preview, with all the client natives generated. Linux servers come before 1.0.
+Version 0.12 is a preview: the server runtime is complete on Windows and Linux, for the official FXServer build 38435 ([compatibility](reference/compatibility.md)), and scripts can open TCP connections to the addresses the owner allows. [Client scripts](client/bridge.md) run in the game as a preview, with all the client natives generated.
 
 ## Where to go next
 

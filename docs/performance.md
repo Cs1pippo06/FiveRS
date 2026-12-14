@@ -42,6 +42,29 @@ FiveRS 0.11.0 on the official FXServer build 38435, Windows: the median of three
 
 The results of 0.11 are within a few percent of those of 0.10, for the three runtimes alike: the server runtime has not changed, and the run-to-run spread of a machine is of that order.
 
+### On Linux
+
+![FiveRS performance on Linux: Lua, JS and Rust on the same server](../benchmarks/results/0.12.0-linux-light.svg#gh-light-mode-only)
+![FiveRS performance on Linux: Lua, JS and Rust on the same server](../benchmarks/results/0.12.0-linux-dark.svg#gh-dark-mode-only)
+
+FiveRS 0.12.0 on the official Linux build 38435 of FXServer, in WSL2 on the same machine as the Windows results, with the server data on the Linux file system: the median of three runs, each on a freshly started server ([results](https://github.com/Cs1pippo06/FiveRS/blob/main/benchmarks/results/0.12.0-linux.json)).
+
+| Operation | Lua | JS | Rust | Rust compared with Lua | Rust compared with JS |
+|---|---:|---:|---:|---|---|
+| Native call (GetGameTimer) | 0.11 ms | 0.28 ms | **0.08 ms** | 1.4× faster | 3.6× faster |
+| Native call (GetHashKey) | 0.16 ms | 0.42 ms | **0.11 ms** | 1.5× faster | 3.9× faster |
+| Event, no arguments | 8.93 ms | 8.42 ms | **2.12 ms** | 4.2× faster | 4.0× faster |
+| Event with a table | 12.5 ms | 13.7 ms | **4.55 ms** | 2.7× faster | 3.0× faster |
+| Export call with a table | 16.4 ms | 17.1 ms | **4.81 ms** | 3.4× faster | 3.6× faster |
+| msgpack encode + decode | 3.83 ms | 4.81 ms | **0.59 ms** | 6.5× faster | 8.1× faster |
+| JSON encode + decode | 4.20 ms | 1.55 ms | **0.96 ms** | 4.4× faster | 1.6× faster |
+| Sort 1000 numbers | 159 ms | 162 ms | **11.5 ms** | 13.8× faster | 14.1× faster |
+| Nearest of 500 points | 23.4 ms | 0.89 ms | **0.68 ms** | 34.1× faster | 1.3× faster |
+| Build a string of 100 numbers | 22.0 ms | **2.75 ms** | 3.40 ms | 6.5× faster | 1.2× slower |
+| Restart a resource (per restart) | 5.45 ms | 77.2 ms | **3.15 ms** | 1.7× faster | 24.5× faster |
+
+The picture is the same as on Windows. Events, exports and serialization gain more over Lua, 2.7 to 6.5 times, as Lua and JS run them slower than on Windows and Rust as fast or a little faster. Building a string is the one test that Rust does not win: JS is 1.2 times faster at it.
+
 ### How it is measured
 
 | Operation | What each runtime does |

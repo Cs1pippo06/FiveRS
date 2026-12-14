@@ -6,10 +6,11 @@ title: Compatibility
 
 ## FiveRS and FXServer builds
 
-The runtime uses internal interfaces of FXServer, so each FiveRS release is built for one FXServer build and tested with it: the official Windows build of that number, from the [FXServer artifacts](https://runtime.fivem.net/artifacts/fivem/build_server_windows/master/).
+The runtime uses internal interfaces of FXServer, so each FiveRS release is built for one FXServer build and tested with it: the official build of that number, from the FXServer artifacts for [Windows](https://runtime.fivem.net/artifacts/fivem/build_server_windows/master/) and for [Linux](https://runtime.fivem.net/artifacts/fivem/build_proot_linux/master/).
 
 | FiveRS | FXServer build | Windows | Linux | Script ABI |
 |--------|----------------|---------|-------|------------|
+| 0.12.0 | 38435 | yes | yes | 1.1 |
 | 0.11.1 | 38435 | yes | not yet | 1.1 |
 | 0.11.0 | 38435 | yes | not yet | 1.1 |
 | 0.10.0 | 38435 | yes | not yet | 1.1 |
@@ -23,7 +24,7 @@ With another FXServer build, the runtime may fail to load or crash the server. W
 
 A script built with the SDK targets a version of the script ABI, the interface between scripts and the runtime. A runtime runs every script of the same major ABI version whose minor version is not newer than its own ([versioning](abi.md#versioning)). A runtime update therefore does not require building scripts again, as long as the major version stays the same.
 
-The SDK reports ABI 1.0 and imports the functions of 1.1, TCP and local time, only when a script uses them. A script that uses neither runs on a 0.9 runtime too; one that uses them needs the runtime of 0.10 or later, and an older one refuses it with an error that names the missing import. The runtime of 0.11.0 and 0.11.1 is the same as that of 0.10: a server on 0.10 runs the server scripts of 0.11.
+The SDK reports ABI 1.0 and imports the functions of 1.1, TCP and local time, only when a script uses them. A script that uses neither runs on a 0.9 runtime too; one that uses them needs the runtime of 0.10 or later, and an older one refuses it with an error that names the missing import. The runtime of 0.11.0, 0.11.1 and 0.12.0 is the same as that of 0.10: a server on 0.10 runs the server scripts of 0.11 and 0.12. The Linux runtime of 0.12.0 is built from the same sources, and runs the same modules.
 
 ## Client scripts
 

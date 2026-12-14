@@ -1,0 +1,74 @@
+{
+  "setup": "FiveRS 0.12.0 on the official FXServer 38435, Linux, median of 3 runs",
+  "runs": 3,
+  "results": {
+    "native_timer": {
+      "lua": 110,
+      "js": 275,
+      "rust": 77
+    },
+    "native_hash": {
+      "lua": 158,
+      "js": 416,
+      "rust": 108
+    },
+    "event_empty": {
+      "lua": 8929,
+      "js": 8419,
+      "rust": 2116
+    },
+    "event_payload": {
+      "lua": 12452,
+      "js": 13673,
+      "rust": 4552
+    },
+    "export_echo": {
+      "lua": 16407,
+      "js": 17108,
+      "rust": 4808
+    },
+    "msgpack": {
+      "lua": 3830,
+      "js": 4808,
+      "rust": 592
+    },
+    "json": {
+      "lua": 4199,
+      "js": 1550,
+      "rust": 957
+    },
+    "sort": {
+      "lua": 159351,
+      "js": 162357,
+      "rust": 11542
+    },
+    "nearest": {
+      "lua": 23351,
+      "js": 888,
+      "rust": 684
+    },
+    "string": {
+      "lua": 21974,
+      "js": 2747,
+      "rust": 3404
+    },
+    "restart": {
+      "lua": 5450,
+      "js": 77250,
+      "rust": 3150
+    }
+  },
+  "units": {
+    "native_timer": "ns",
+    "native_hash": "ns",
+    "event_empty": "ns",
+    "event_payload": "ns",
+    "export_echo": "ns",
+    "msgpack": "ns",
+    "json": "ns",
+    "sort": "ns",
+    "nearest": "ns",
+    "string": "ns",
+    "restart": "us"
+  }
+}
