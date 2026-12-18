@@ -39,6 +39,7 @@ const sidebars = {
         'scripting/data-types',
         'scripting/logging-and-errors',
         'scripting/testing',
+        'scripting/your-code',
       ],
     },
     'client/bridge',

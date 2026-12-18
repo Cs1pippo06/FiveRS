@@ -29,6 +29,10 @@ The more work a script does between its calls to the server, the more it gains.
 
 A Rust script can do on the server what a Lua script can: call every server native, change players and entities, and use the files of its resource. Install a Rust resource only if you would install the same resource written in Lua. What the sandbox adds is protection of the server process itself: a buggy or hostile module cannot crash the server or read its memory. See [Security](../server/security.md).
 
+## Can others read my Rust code?
+
+Not the source: a resource holds the compiled module, and no tool turns it back into Rust. A server script's module never leaves the server; a client script's goes to every player, as Lua and JS client scripts do. Someone with the module can still read its text and constants and study what it does, so keep secrets out of it. See [Who can read your code](../scripting/your-code.md).
+
 ## Does it work on the client?
 
 As a preview, yes: a client script runs in the JS runtime of the game through the client bridge, which `cargo fivers build` writes next to the module. Game natives, with the generated `fivers::natives::client`, commands, waits and net events work. See [Client scripts](../client/bridge.md).

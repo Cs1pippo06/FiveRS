@@ -135,7 +135,7 @@ The [ABI reference](../reference/abi.md) describes the interface, with the [type
 
 - **No deadline.** On the server every call into a script has a time limit (`wasm_callTimeoutMs`). The JS runtime of the client has none: a Rust loop that never ends freezes the game, as a JS one does.
 - **No sandbox of its own.** The module runs inside the JS runtime of the game, with what a JS client script can do, no more and no less.
-- **The module is public.** Like Lua and JS client scripts, the `.wasm` file is sent to every player. Compiled code is harder to read than a script, but it is not protected.
+- **The module is public.** Like Lua and JS client scripts, the `.wasm` file is sent to every player. Compiled code is much harder to read than a script, but it is not protected: see [Who can read your code](../scripting/your-code.md).
 - **Random numbers** come from `crypto.getRandomValues` when the runtime has it, and from `Math.random` otherwise, which is not a secure source: do not make keys or tokens on the client.
 - **No TCP.** `fivers::net` is for the server.
 
