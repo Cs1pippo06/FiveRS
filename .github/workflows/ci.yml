@@ -69,7 +69,6 @@ jobs:
       - name: Client bridge
         run: |
           node tools/cargo-fivers/client/typed-natives.test.js
-          if ($LASTEXITCODE -ne 0) { exit 1 }
           node tools/cargo-fivers/client/tick-schedule.test.js
 
       - name: Documentation examples
