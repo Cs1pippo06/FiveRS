@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Idle server scripts are not ticked.** The runtime entered every Rust server script on every server tick, even one that waited for nothing, so an idle resource never read zero in `resmon`: about 18 µs per tick, measured with the DevTools profiler. The runtime now asks the script, after each call into it, when it next needs a tick, and skips the ticks before then, as Lua leaves a sleeping thread alone. Timers, `wait`, `next_tick`, connections and events wake as before. Modules built with the SDK 0.11.0 or later have what this needs and gain it without a rebuild; older modules tick on every tick as before. The test suite records an idle resource with the profiler for a second: it holds the resource's event and not one tick.
+- **Idle client scripts leave no tick handler.** The client bridge already skipped the ticks a script did not need, but it kept a handler in the JS scheduler, called on every frame. It now removes the handler while the script waits for nothing, and puts it back when an event or a call starts a timer or a task. Client resources gain it when they are built again with this `cargo fivers`, which writes the bridge. A Node test runs the schedule of the bridge against a copy of the JS scheduler of the game; it has not been measured in the game yet.
+
 ## 0.12.1
 
 Faster on Linux. The Windows runtime is the same as in 0.11.1.

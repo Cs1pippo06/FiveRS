@@ -272,8 +272,9 @@ mod exports {
     }
 
     /// When the script next needs a tick, in game time: see
-    /// `executor::next_tick_at`. The client bridge skips the ticks before
-    /// it, as the Lua scheduler skips its sleeping threads.
+    /// `executor::next_tick_at`. The server runtime and the client bridge
+    /// skip the ticks before it, as the Lua scheduler skips its sleeping
+    /// threads.
     #[no_mangle]
     pub extern "C" fn fivers_next_tick() -> f64 {
         executor::next_tick_at()

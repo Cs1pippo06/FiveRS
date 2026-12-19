@@ -253,13 +253,13 @@ A span out of bounds returns `ERR_BOUNDS` in every TCP import. `ERR_WOULD_BLOCK`
 | `fivers_free(ptr: i32, size: i32, align: i32)` | yes | Frees memory allocated with `fivers_alloc`. |
 | `fivers_main()` | yes | Called once after instantiation. |
 | `fivers_on_event(name_ptr, name_len, payload_ptr, payload_len, source_ptr, source_len)` | yes | An event was triggered. All arguments are `i32`. |
-| `fivers_on_tick()` | yes | Called once per server tick. |
+| `fivers_on_tick()` | yes | Called on a server tick when the module needs it, as `fivers_next_tick` tells; on every tick when the module does not export `fivers_next_tick`. |
 | `fivers_call_ref(ref_idx: i32, args_ptr: i32, args_len: i32) -> i32` | yes | Calls a guest-owned function ref. |
 | `fivers_duplicate_ref(ref_idx: i32) -> i32` | yes | Returns a new index for the same function. |
 | `fivers_remove_ref(ref_idx: i32)` | yes | Releases a ref index. |
 | `_initialize()` | no | WASI reactor constructors. |
 | `fivers_native_status() -> i32` | no | Client bridge: the address of the status cell of the typed natives. See [Typed natives](#typed-natives-client). |
-| `fivers_next_tick() -> f64` | no | Client bridge: the game time of the next tick the module needs, 0 for the next one, infinity when none waits for time. The bridge skips the ticks before it. |
+| `fivers_next_tick() -> f64` | no | The game time (`GetGameTimer`) of the next tick the module needs: 0 for the next one, infinity when nothing waits for time. The server runtime and the client bridge ask it again after each call into the module, and skip the ticks before it, so an idle module costs no call at all. On the server a connection event ticks the module whatever it answered. |
 
 ### Typed natives (client)
 
@@ -386,7 +386,3 @@ The components are little-endian `f32` in the order x, y, z, w. A Lua `quat(w, x
 For every negative status, the return buffer holds a UTF-8 error message. The exceptions are `ERR_BOUNDS` from `ret_read` and `ERR_WOULD_BLOCK`, which leave the buffer as it was.
 
 An unknown native hash is not an error. As in Lua and JS, the call does nothing and every result is zero.
-
-## Later minor versions
-
-- Bookmarks (`IScriptTickRuntimeWithBookmarks`), so async tasks wake only when due instead of on every tick.

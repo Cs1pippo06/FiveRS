@@ -255,7 +255,8 @@ pub(crate) fn run_ready() {
 /// the next one (a task deferred to it, or one that waits for a
 /// connection), the deadline of its earliest timer, or infinity when nothing
 /// waits for time. Events and function references still enter the script
-/// at any time; the client bridge asks again after each call.
+/// at any time; the server runtime and the client bridge ask again after
+/// each call.
 // Called by the exports of the host, which only exist on wasm.
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 pub(crate) fn next_tick_at() -> f64 {

@@ -530,8 +530,25 @@
     // module without the export is ticked every frame.
     let wakeAt = 0;
 
+    // The tick handler is registered with the JS scheduler only while the
+    // module waits for time: a module that waits for nothing leaves the
+    // scheduler nothing to run each frame, as a JS resource with no ticks or
+    // timers. A call into the module that starts a timer or a task puts it
+    // back.
+    let tickHandler = null;
+    let tickHandle = 0;
+
     function nextTick() {
         if (exports !== null && exports.fivers_next_tick) wakeAt = exports.fivers_next_tick();
+        if (tickHandler === null) return;
+        if (wakeAt === Infinity) {
+            if (tickHandle !== 0) {
+                clearTick(tickHandle);
+                tickHandle = 0;
+            }
+        } else if (tickHandle === 0) {
+            tickHandle = setTick(tickHandler);
+        }
     }
 
     // Guest functions passed to other runtimes: refs of the JS scheduler,
@@ -996,10 +1013,11 @@
 
         // The runtime takes its tick, event and ref routines only once, and
         // the JS scheduler has taken them: the bridge goes through its hooks.
-        setTick(() => {
+        tickHandler = () => {
             if (wakeAt === Infinity || (wakeAt > 0 && GetGameTimer() < wakeAt)) return;
             callGuest('fivers_on_tick', () => exports.fivers_on_tick());
-        });
+        };
+        tickHandle = setTick(tickHandler);
 
         if (exports._initialize) {
             const init = callGuest('_initialize', () => exports._initialize());
